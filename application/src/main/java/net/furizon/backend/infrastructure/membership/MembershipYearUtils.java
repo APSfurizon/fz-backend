@@ -17,7 +17,7 @@ public class MembershipYearUtils {
         return getMembershipYear(LocalDate.now());
     }
 
-    public @NotNull LocalDate getResetDate(int year) {
+    private @NotNull LocalDate getResetDateWithYear(int year) {
         return LocalDate.of(
                 year,
                 config.getCardEnumerationResetMonth(),
@@ -25,9 +25,13 @@ public class MembershipYearUtils {
         );
     }
 
+    public @NotNull LocalDate getResetDateOfMembershipYear(short year) {
+        return getResetDateWithYear((int) year + 1);
+    }
+
     public short getMembershipYear(LocalDate date) {
         int year = date.getYear();
-        LocalDate reset = getResetDate(year);
+        LocalDate reset = getResetDateWithYear(year);
 
         if (date.isBefore(reset)) {
             year--;

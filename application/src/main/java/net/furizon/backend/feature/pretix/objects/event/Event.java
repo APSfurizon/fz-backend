@@ -145,7 +145,7 @@ public class Event {
         }
 
         LocalDate date = from.toLocalDate();
-        return membershipYearUtils.getResetDate(date.getYear());
+        return membershipYearUtils.getResetDateOfMembershipYear(membershipYearUtils.getMembershipYear(date));
     }
 
     public int compareOrderByDate(@NotNull Event other) {
