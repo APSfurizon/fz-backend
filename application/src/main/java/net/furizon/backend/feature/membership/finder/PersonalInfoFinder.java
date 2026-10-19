@@ -1,6 +1,7 @@
 package net.furizon.backend.feature.membership.finder;
 
 import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
+import net.furizon.backend.feature.pretix.objects.event.Event;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -17,4 +18,6 @@ public interface PersonalInfoFinder {
 
     @NotNull
     Map<Long, LocalDate> findAllUserIdsByExpiredId();
+
+    @NotNull Map<Long, LocalDate> findAllUserIdsByExpiredId(@Nullable Event attendingEvent);
 }

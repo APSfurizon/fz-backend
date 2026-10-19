@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.membership.finder;
 
+import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
+import static net.furizon.jooq.generated.Tables.ORDERS;
 
 @Component
 @RequiredArgsConstructor
@@ -87,17 +89,31 @@ public class JooqPersonalInfoFinder implements PersonalInfoFinder {
 
     @Override
     public @NotNull Map<Long, LocalDate> findAllUserIdsByExpiredId() {
+        return findAllUserIdsByExpiredId(null);
+    }
+
+    @Override
+    public @NotNull Map<Long, LocalDate> findAllUserIdsByExpiredId(@Nullable Event attendingEvent) {
+        var q = PostgresDSL.select(
+                MEMBERSHIP_INFO.USER_ID,
+                MEMBERSHIP_INFO.INFO_ID_EXPIRY
+            ).from(MEMBERSHIP_INFO);
+
+        if (attendingEvent != null) {
+            q = q
+                .innerJoin(ORDERS)
+                .on(
+                    MEMBERSHIP_INFO.USER_ID.eq(ORDERS.USER_ID)
+                    .and(ORDERS.EVENT_ID.eq(attendingEvent.getId()))
+                );
+        }
+
         return sqlQuery.fetch(
-            PostgresDSL
-                .select(
-                    MEMBERSHIP_INFO.USER_ID,
-                    MEMBERSHIP_INFO.INFO_ID_EXPIRY
-                ).from(MEMBERSHIP_INFO)
-                .where(MEMBERSHIP_INFO.INFO_ID_EXPIRY.lessThan(LocalDate.now()))
+            q.where(MEMBERSHIP_INFO.INFO_ID_EXPIRY.lessThan(LocalDate.now()))
         ).stream()
         .map(r -> Pair.of(
-                r.get(MEMBERSHIP_INFO.USER_ID),
-                r.get(MEMBERSHIP_INFO.INFO_ID_EXPIRY))
+            r.get(MEMBERSHIP_INFO.USER_ID),
+            r.get(MEMBERSHIP_INFO.INFO_ID_EXPIRY))
         ).collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
     }
 }

@@ -38,7 +38,7 @@ public class ExpiredIdReminderUseCase implements UseCase<Event, Integer> {
         log.info("Sending expired id reminder emails");
 
         //Obtain expired ids
-        Map<Long, LocalDate> expiredIdList = personalInfoFinder.findAllUserIdsByExpiredId();
+        Map<Long, LocalDate> expiredIdList = personalInfoFinder.findAllUserIdsByExpiredId(event);
 
         //Obtain list of emails
         List<UserEmailData> userEmails = userFinder.getMailDataForUsers(expiredIdList.keySet().stream().toList());
