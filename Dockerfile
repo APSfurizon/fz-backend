@@ -11,7 +11,7 @@ COPY templates/ $APP_HOME/templates/
 COPY libs/ $APP_HOME/libs/
 
 
-RUN apk --no-cache -s upgrade && apk --no-cache upgrade && apk add musl-locales && apk add lang
+RUN apk --no-cache -s upgrade && apk --no-cache upgrade && apk add musl-locales lang tzdata
 
 WORKDIR $APP_HOME
 
