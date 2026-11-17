@@ -64,7 +64,7 @@ public class Event {
         return translationService.getTranslationFromMap(Objects.requireNonNull(eventNames));
     }
     public @NotNull String getLocalizedName(@NotNull TranslationService translationService, @NotNull Locale locale) {
-        return translationService.getTranslationFromMap(Objects.requireNonNull(eventNames), locale, false);
+        return translationService.getTranslationFromMap(Objects.requireNonNull(eventNames), locale, true);
     }
 
     public static class EventBuilder {

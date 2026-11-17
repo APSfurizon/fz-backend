@@ -81,9 +81,16 @@ public class TranslationService {
             throw new IllegalArgumentException("Empty translation map");
         }
 
-        return translationMap.getOrDefault(locale.getISO3Language(), fallback
-                ? translationMap.getOrDefault("en", "?")
-                : "?");
+        return translationMap.getOrDefault(
+                locale.getISO3Language(),
+                translationMap.getOrDefault(
+                        locale.getLanguage(),
+                        translationMap.getOrDefault(
+                                locale.getCountry().toLowerCase(),
+                                fallback ? translationMap.getOrDefault("en", "?") : "?"
+                        )
+                )
+        );
     }
 
     public String getTranslationFromMap(Map<String, String> translationMap, boolean fallback) {

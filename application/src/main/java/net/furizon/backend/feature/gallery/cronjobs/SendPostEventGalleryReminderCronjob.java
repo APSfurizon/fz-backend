@@ -1,4 +1,4 @@
-package net.furizon.backend.feature.gallery;
+package net.furizon.backend.feature.gallery.cronjobs;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,11 +40,18 @@ public class SendPostEventGalleryReminderCronjob {
         LocalDate today = now.toLocalDate();
         long daysPassed = ChronoUnit.DAYS.between(endDay, today);
         long reminderDays = galleryConfig.getPostEventGalleryReminderDays();
+
+        log.debug("Days passed: {}, Reminder days: {}", daysPassed, reminderDays);
+
         if (daysPassed == reminderDays) {
-            DayOfWeek dayOfWeek = endDay.getDayOfWeek();
+            DayOfWeek dayOfWeek = now.getDayOfWeek();
+            int hour = now.getHour();
 
             boolean isWeekend = dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY;
-            boolean weekendTime = now.getHour() == 10;
+            boolean weekendTime = hour < 14;
+
+            log.debug("Is weekend: {}, weekend time: {} | Day of week: {}, Hour: {}",
+                    isWeekend, weekendTime, dayOfWeek, hour);
 
             if (isWeekend == weekendTime) {
                 log.info("Post event gallery reminder cronjob running");

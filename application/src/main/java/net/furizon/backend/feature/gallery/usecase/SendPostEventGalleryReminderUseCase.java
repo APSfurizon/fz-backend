@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-import static net.furizon.backend.feature.gallery.GalleryConstant.GALLERY_POST_EVENT_REMIND_JTE;
+import static net.furizon.backend.feature.gallery.GalleryEmailTexts.GALLERY_POST_EVENT_REMIND_JTE;
 
 @Slf4j
 @Component
@@ -46,6 +46,7 @@ public class SendPostEventGalleryReminderUseCase implements UseCase<Event, Integ
                     MailVarPair.of(EmailVars.LINK, link),
                     MailVarPair.of(EmailVars.EVENT_NAME, event.getLocalizedName(translationService, usr.getLanguage()))
             ).subject("mail.gallery_post_event_reminder.title");
+            n++;
         }
 
         log.info("Firing post event gallery reminder emails");

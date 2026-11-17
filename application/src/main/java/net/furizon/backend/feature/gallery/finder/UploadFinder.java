@@ -92,4 +92,6 @@ public interface UploadFinder {
     @NotNull List<BulkDirectDownloadFile> getBulkDirectDownloadableFiles(Set<Long> ids);
 
     boolean areUploadStillProcessing();
+
+    @NotNull Set<Long> getEventIdsWithPendingMedias();
 }

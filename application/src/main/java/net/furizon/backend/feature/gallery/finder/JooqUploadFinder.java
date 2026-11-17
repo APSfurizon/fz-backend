@@ -713,4 +713,13 @@ public class JooqUploadFinder implements UploadFinder {
             .limit(1)
         ).isPresent();
     }
+
+    @Override
+    public @NotNull Set<Long> getEventIdsWithPendingMedias() {
+        return query.fetch(
+                PostgresDSL.selectDistinct(UPLOADS.EVENT_ID)
+                .from(UPLOADS)
+                .where(UPLOADS.STATUS.eq(UploadStatus.PENDING))
+        ).stream().map(r -> r.get(UPLOADS.EVENT_ID)).collect(Collectors.toSet());
+    }
 }

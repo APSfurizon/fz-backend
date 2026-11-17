@@ -146,7 +146,9 @@ public class RegisterUserOrder implements UseCase<RegisterUserOrder.Input, Boole
                             MailVarPair.of(EmailVars.LINK, frontendConfig.getReservationPageUrl()),
                             MailVarPair.of(EmailVars.EVENT_NAME, eventNames == null
                                                                  ? ""
-                                                                 : event.getLocalizedName(translationService))
+                                                                 : event.getLocalizedName(
+                                                                         translationService, mail.getLanguage()
+                                                                 ))
                         ).subject("mail.order_duplicate_detected.title")
                     );
                 } else {

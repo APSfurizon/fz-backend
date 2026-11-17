@@ -1,4 +1,4 @@
-package net.furizon.backend.feature.gallery;
+package net.furizon.backend.feature.gallery.cronjobs;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
