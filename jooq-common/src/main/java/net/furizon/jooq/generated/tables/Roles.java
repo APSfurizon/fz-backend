@@ -93,6 +93,11 @@ public class Roles extends TableImpl<Record> {
      */
     public final TableField<Record, Long> ROLE_ADMINCOUNT_PRIORITY = createField(DSL.name("role_admincount_priority"), SQLDataType.BIGINT.nullable(false).defaultValue(DSL.field(DSL.raw("100"), SQLDataType.BIGINT)), this, "");
 
+    /**
+     * The column <code>public.roles.color</code>.
+     */
+    public final TableField<Record, String> COLOR = createField(DSL.name("color"), SQLDataType.VARCHAR(50), this, "");
+
     private Roles(Name alias, Table<Record> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
