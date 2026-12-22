@@ -25,8 +25,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
-import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
-
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -68,24 +66,29 @@ public class SecurityConfiguration {
             .csrf(CsrfConfigurer::disable)
             .authorizeHttpRequests(customizer -> customizer
                 .requestMatchers(
-                    antMatcher(HttpMethod.GET, "/docs/**"),
-                    antMatcher(HttpMethod.GET, "/swagger-ui/**"),
-                    antMatcher(HttpMethod.GET, "/api/v1/events/**"),
-                    antMatcher(HttpMethod.GET, "/api/v1/counts/bopos"),
-                    antMatcher(HttpMethod.GET, "/api/v1/counts/admins"),
-                    antMatcher(HttpMethod.GET, "/api/v1/counts/fursuit"),
-                    antMatcher(HttpMethod.GET, "/api/v1/counts/sponsors"),
-                    antMatcher(HttpMethod.POST, "/api/v1/authentication/login"),
-                    antMatcher(HttpMethod.POST, "/api/v1/authentication/register"),
-                    antMatcher(HttpMethod.GET, "/api/v1/authentication/confirm-mail"),
-                    antMatcher(HttpMethod.GET, "/api/v1/authentication/pw/status"),
-                    antMatcher(HttpMethod.POST, "/api/v1/authentication/pw/reset"),
-                    antMatcher(HttpMethod.POST, "/api/v1/authentication/pw/change"),
-                    antMatcher(HttpMethod.GET, "/api/v1/states/get-countries"),
-                    antMatcher(HttpMethod.GET, "/api/v1/states/by-country"),
-                    antMatcher(HttpMethod.GET, "/api/v1/admin/countdown"),
-                    antMatcher(HttpMethod.GET, "/api/v1/admin/ping"),
-                    antMatcher(HttpMethod.GET, "/api/v1/gallery/pub/**")
+                        HttpMethod.GET,
+                        "/docs/**",
+                        "/swagger-ui/**",
+                        "/api/v1/events/**",
+                        "/api/v1/counts/bopos",
+                        "/api/v1/counts/admins",
+                        "/api/v1/counts/fursuit",
+                        "/api/v1/counts/sponsors",
+                        "/api/v1/authentication/confirm-mail",
+                        "/api/v1/authentication/pw/status",
+                        "/api/v1/states/get-countries",
+                        "/api/v1/states/by-country",
+                        "/api/v1/admin/countdown",
+                        "/api/v1/admin/ping",
+                        "/api/v1/gallery/pub/**"
+                )
+                .permitAll()
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/authentication/login",
+                    "/api/v1/authentication/register",
+                    "/api/v1/authentication/pw/reset",
+                    "/api/v1/authentication/pw/change"
                 )
                 .permitAll()
                 .anyRequest()
