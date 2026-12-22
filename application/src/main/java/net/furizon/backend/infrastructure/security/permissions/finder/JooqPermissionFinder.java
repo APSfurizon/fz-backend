@@ -1,5 +1,7 @@
 package net.furizon.backend.infrastructure.security.permissions.finder;
 
+import net.furizon.backend.feature.nosecount.dto.NosecountRole;
+import net.furizon.backend.feature.roles.mapper.NosecountRoleMapper;
 import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.roles.dto.responses.ListedRoleResponse;
@@ -16,20 +18,14 @@ import net.furizon.backend.infrastructure.security.permissions.mapper.JooqUserHa
 import net.furizon.jooq.infrastructure.query.SqlQuery;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jooq.Field;
-import org.jooq.Record2;
-import org.jooq.Record5;
-import org.jooq.SelectJoinStep;
-import org.jooq.Table;
+import org.jooq.*;
 import org.jooq.impl.SQLDataType;
 import org.jooq.util.postgres.PostgresDSL;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static net.furizon.jooq.generated.Tables.MEDIA;
@@ -349,6 +345,7 @@ public class JooqPermissionFinder implements PermissionFinder {
                 ROLES.INTERNAL_NAME,
                 ROLES.DISPLAY_NAME,
                 ROLES.SHOW_IN_NOSECOUNT,
+                ROLES.COLOR,
                 PostgresDSL.coalesce(permissionsPerRoleTable.field(permissionCount), 0L).as(permissionCount),
                 PostgresDSL.coalesce(usersPerRoleTable.field(tempUsers), 0L).as(tempUsers),
                 PostgresDSL.coalesce(usersPerRoleTable.field(permanentUsers), 0L).as(permanentUsers)
@@ -367,6 +364,21 @@ public class JooqPermissionFinder implements PermissionFinder {
         )).toList();
     }
 
+    @Override
+    public @NotNull Map<String, NosecountRole> getNosecountRoles() {
+        Map<String, NosecountRole> toReturn = new HashMap<>();
+        sqlQuery.fetch(
+                PostgresDSL.select(
+                                ROLES.INTERNAL_NAME,
+                                ROLES.DISPLAY_NAME,
+                                ROLES.COLOR
+                        )
+                        .from(ROLES)
+                        .where(ROLES.SHOW_IN_NOSECOUNT.isTrue())
+                        .orderBy(ROLES.ROLE_ADMINCOUNT_PRIORITY, ROLES.DISPLAY_NAME, ROLES.INTERNAL_NAME)
+        ).forEach(r -> toReturn.put(r.get(ROLES.INTERNAL_NAME), NosecountRoleMapper.map(r)));
+        return toReturn;
+    }
 
     private @NotNull SelectJoinStep<Record2<Long, Long>> selectPermission() {
         return PostgresDSL.select(
@@ -375,13 +387,14 @@ public class JooqPermissionFinder implements PermissionFinder {
         ).from(PERMISSION);
     }
 
-    private @NotNull SelectJoinStep<Record5<Long, String, String, Boolean, Long>> selectRole() {
+    private @NotNull SelectJoinStep<Record6<Long, String, String, Boolean, Long, String>> selectRole() {
         return PostgresDSL.select(
             ROLES.ROLE_ID,
             ROLES.DISPLAY_NAME,
             ROLES.INTERNAL_NAME,
             ROLES.SHOW_IN_NOSECOUNT,
-            ROLES.ROLE_ADMINCOUNT_PRIORITY
+            ROLES.ROLE_ADMINCOUNT_PRIORITY,
+            ROLES.COLOR
         ).from(ROLES);
     }
 }

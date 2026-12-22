@@ -9,6 +9,7 @@ public interface UpdateRoleInformationAction {
             @NotNull String roleInternalName,
             @Nullable String roleDisplayName,
             long roleAdmincountPriority,
-            boolean showInAdminCount
+            boolean showInAdminCount,
+            @Nullable String color
     );
 }

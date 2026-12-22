@@ -12,7 +12,8 @@ public class JooqRoleMapper {
                 record.get(ROLES.INTERNAL_NAME),
                 record.get(ROLES.DISPLAY_NAME),
                 record.get(ROLES.SHOW_IN_NOSECOUNT),
-                record.get(ROLES.ROLE_ADMINCOUNT_PRIORITY)
+                record.get(ROLES.ROLE_ADMINCOUNT_PRIORITY),
+                record.get(ROLES.COLOR)
         );
     }
 }

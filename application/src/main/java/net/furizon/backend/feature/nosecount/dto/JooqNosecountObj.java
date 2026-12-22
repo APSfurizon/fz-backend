@@ -8,6 +8,7 @@ import net.furizon.backend.infrastructure.pretix.model.Sponsorship;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
 
 @Data
@@ -22,6 +23,7 @@ public class JooqNosecountObj {
     @NotNull private final ExtraDays extraDays;
     private final long dailyDays;
 
+    // Room related data
     @Nullable private final Long roomId;
     @Nullable private final String roomName;
     @Nullable private final Short roomCapacity;
@@ -29,4 +31,7 @@ public class JooqNosecountObj {
     @Nullable private final String roomInternalName;
     @Nullable private final String hotelInternalName;
     @Nullable private final Long roomOwnerUserId;
+
+    // Roles related data
+    @Nullable private final List<String> roleNames;
 }

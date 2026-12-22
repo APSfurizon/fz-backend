@@ -11,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 @Data
-
 public class Role {
     private final long roleId;
 
@@ -24,6 +23,8 @@ public class Role {
 
     @Getter(AccessLevel.NONE)
     private List<JooqPermission> permissions = null;
+
+    @Nullable private final String color;
 
     @NotNull
     public synchronized List<JooqPermission> getPermissions(@NotNull PermissionFinder finder) {

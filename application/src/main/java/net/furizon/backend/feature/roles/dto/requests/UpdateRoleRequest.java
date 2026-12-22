@@ -20,6 +20,8 @@ public class UpdateRoleRequest {
 
     @NotNull private final Long roleAdmincountPriority;
 
+    @Nullable private final String color;
+
     @NotNull private final Set<Permission> enabledPermissions;
 
     @NotNull private final List<UpdateRoleToUserRequest> users;

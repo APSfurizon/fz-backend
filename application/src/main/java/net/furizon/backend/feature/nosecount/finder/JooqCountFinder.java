@@ -13,6 +13,8 @@ import net.furizon.backend.feature.user.mapper.JooqUserDisplayMapper;
 import net.furizon.jooq.generated.tables.Orders;
 import net.furizon.jooq.infrastructure.query.SqlQuery;
 import org.jetbrains.annotations.NotNull;
+import org.jooq.Field;
+import org.jooq.Record1;
 import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +35,14 @@ import static net.furizon.jooq.generated.Tables.USER_HAS_ROLE;
 @LogCall
 public class JooqCountFinder implements CountsFinder {
     @NotNull private final SqlQuery sqlQuery;
+
+    public static final Field<List<String>> ROLE_NAMES_COLUMN = PostgresDSL.multiset(
+            PostgresDSL.select(ROLES.INTERNAL_NAME)
+                    .from(USER_HAS_ROLE)
+                    .join(ROLES).on(ROLES.ROLE_ID.eq(USER_HAS_ROLE.ROLE_ID))
+                    .where(USER_HAS_ROLE.USER_ID.eq(USERS.USER_ID))
+                    .orderBy(ROLES.ROLE_ADMINCOUNT_PRIORITY, ROLES.DISPLAY_NAME, ROLES.INTERNAL_NAME)
+    ).convertFrom(r -> r.map(Record1::value1));
 
     @Override
     public @NotNull List<FursuitDisplayData> getFursuits(long eventId) {
@@ -124,7 +134,9 @@ public class JooqCountFinder implements CountsFinder {
                 roomOwnerOrder.ORDER_ROOM_CAPACITY,
                 roomOwnerOrder.ORDER_ROOM_PRETIX_ITEM_ID,
                 roomOwnerOrder.ORDER_ROOM_INTERNAL_NAME,
-                roomOwnerOrder.ORDER_HOTEL_INTERNAL_NAME
+                roomOwnerOrder.ORDER_HOTEL_INTERNAL_NAME,
+
+                ROLE_NAMES_COLUMN
             )
             .from(USERS)
             .innerJoin(ORDERS)

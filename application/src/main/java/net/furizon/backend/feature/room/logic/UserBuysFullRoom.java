@@ -27,7 +27,7 @@ import net.furizon.backend.feature.room.dto.request.ExchangeRoomRequest;
 import net.furizon.backend.feature.room.dto.request.TransferOrderRequest;
 import net.furizon.backend.feature.room.finder.RoomFinder;
 import net.furizon.backend.feature.room.RoomChecks;
-import net.furizon.backend.feature.user.dto.UserDisplayDataWithExtraDays;
+import net.furizon.backend.feature.user.dto.NosecountUser;
 import net.furizon.backend.feature.user.finder.UserFinder;
 import net.furizon.backend.infrastructure.email.EmailSender;
 import net.furizon.backend.infrastructure.email.MailVarPair;
@@ -689,7 +689,7 @@ public class UserBuysFullRoom implements RoomLogic {
 
     @Override
     public void computeNosecountExtraDays(@NotNull NosecountRoom room) {
-        List<UserDisplayDataWithExtraDays> guests = room.getGuests();
+        List<NosecountUser> guests = room.getGuests();
         //Since the room extra days will depend on the owner, and it's already set by the caller,
         // we can just use it
         ExtraDays ownerExtraDays = Objects.requireNonNull(room.getRoomExtraDays());

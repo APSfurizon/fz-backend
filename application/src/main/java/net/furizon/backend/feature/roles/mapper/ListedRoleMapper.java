@@ -21,6 +21,7 @@ public class ListedRoleMapper {
                 .internalName(record.get(ROLES.INTERNAL_NAME))
                 .displayName(record.get(ROLES.DISPLAY_NAME))
                 .showInAdminCount(record.get(ROLES.SHOW_IN_NOSECOUNT))
+                .color(record.get(ROLES.COLOR))
                 .permanentUsersNumber(record.get(permanentUsers).longValue())
                 .temporaryUsersNumber(record.get(tempUsers).longValue())
                 .permissionsNumber(record.get(permissionCount))

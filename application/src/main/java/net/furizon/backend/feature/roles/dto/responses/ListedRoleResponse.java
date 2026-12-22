@@ -12,6 +12,7 @@ public class ListedRoleResponse {
 
     @NotNull private final String internalName;
     @Nullable private final String displayName;
+    @Nullable private final String color;
 
     private final boolean showInAdminCount;
 

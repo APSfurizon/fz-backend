@@ -1,10 +1,7 @@
 package net.furizon.backend.feature.nosecount.usecase;
 
 import lombok.RequiredArgsConstructor;
-import net.furizon.backend.feature.nosecount.dto.JooqNosecountObj;
-import net.furizon.backend.feature.nosecount.dto.NosecountHotel;
-import net.furizon.backend.feature.nosecount.dto.NosecountRoom;
-import net.furizon.backend.feature.nosecount.dto.NosecountRoomType;
+import net.furizon.backend.feature.nosecount.dto.*;
 import net.furizon.backend.feature.nosecount.dto.responses.NoseCountResponse;
 import net.furizon.backend.feature.nosecount.finder.CountsFinder;
 import net.furizon.backend.feature.pretix.objects.event.Event;
@@ -12,13 +9,14 @@ import net.furizon.backend.feature.pretix.objects.order.Order;
 import net.furizon.backend.feature.room.dto.RoomData;
 import net.furizon.backend.feature.room.logic.RoomLogic;
 import net.furizon.backend.feature.user.dto.UserDisplayData;
-import net.furizon.backend.feature.user.dto.UserDisplayDataWithExtraDays;
+import net.furizon.backend.feature.user.dto.NosecountUser;
 import net.furizon.backend.infrastructure.localization.TranslationService;
 import net.furizon.backend.infrastructure.pretix.model.CacheItemTypes;
 import net.furizon.backend.infrastructure.pretix.model.ExtraDays;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
 import net.furizon.backend.infrastructure.rooms.RoomConfig;
 import net.furizon.backend.infrastructure.security.GeneralResponseCodes;
+import net.furizon.backend.infrastructure.security.permissions.finder.PermissionFinder;
 import net.furizon.backend.infrastructure.usecase.UseCase;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.jetbrains.annotations.NotNull;
@@ -40,6 +38,7 @@ import java.util.TreeMap;
 @RequiredArgsConstructor
 public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input, NoseCountResponse> {
     @NotNull private final CountsFinder countsFinder;
+    @NotNull private final PermissionFinder permissionFinder;
     @NotNull private final RoomConfig roomConfig;
     private final RoomLogic roomLogic;
     @NotNull private final TranslationService translationService;
@@ -61,7 +60,7 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
         Long noRoomItemId = noRoomItems.length > 0 ? (Long) noRoomItems[0] : null;
 
         Map<LocalDate, List<UserDisplayData>> dailys = new TreeMap<>();
-        List<UserDisplayDataWithExtraDays> roomless = new ArrayList<>();
+        List<NosecountUser> roomless = new ArrayList<>();
         Map<Long, NosecountRoom> roomIdToRoom = new HashMap<>();
         Map<Long, NosecountRoomType> roomPretixItemIdToRoomType = new HashMap<>();
         Map<String, NosecountHotel> hotelInternalNameToHotel = new HashMap<>();
@@ -80,7 +79,7 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
 
             //Roomless furs
             if (obj.getRoomId() == null || (noRoomItemId != null && noRoomItemId.equals(obj.getRoomPretixItemId()))) {
-                roomless.add(new UserDisplayDataWithExtraDays(getUserDisplayData(obj), obj.getExtraDays()));
+                roomless.add(new NosecountUser(getUserDisplayData(obj), obj.getExtraDays(), obj.getRoleNames()));
                 continue;
             }
 
@@ -125,13 +124,13 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
                 return r;
             });
 
-            room.getGuests().add(new UserDisplayDataWithExtraDays(getUserDisplayData(obj), obj.getExtraDays()));
+            room.getGuests().add(new NosecountUser(getUserDisplayData(obj), obj.getExtraDays(), obj.getRoleNames()));
         }
 
         //Compute extra days
         roomIdToRoom.values().forEach(room -> {
             ExtraDays ed = ExtraDays.NONE;
-            for (UserDisplayDataWithExtraDays user : room.getGuests()) {
+            for (NosecountUser user : room.getGuests()) {
                 ed = ExtraDays.or(ed, user.getExtraDays());
             }
             room.setRoomExtraDays(ed);
@@ -147,7 +146,10 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
         hotels.forEach(hotel -> hotel.getRoomTypes().sort(
                 Comparator.comparing(t -> t.getRoomData().getRoomCapacity())));
 
+        Map<String, NosecountRole> roles = permissionFinder.getNosecountRoles();
+
         return new NoseCountResponse(
+            roles,
             hotels,
             roomless,
             dailys

@@ -52,6 +52,7 @@ public class FetchRoleUseCase implements UseCase<Long, RoleResponse> {
                 .displayName(role.getDisplayName())
                 .roleAdmincountPriority(role.getRoleAdmincountPriority())
                 .showInAdminCount(role.isShowInAdminCount())
+                .color(role.getColor())
                 .enabledPermissions(permissions)
                 .users(users)
             .build();

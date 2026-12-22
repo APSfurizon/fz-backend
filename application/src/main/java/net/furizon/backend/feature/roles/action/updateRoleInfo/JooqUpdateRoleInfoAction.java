@@ -22,7 +22,8 @@ public class JooqUpdateRoleInfoAction implements UpdateRoleInformationAction {
             @NotNull String roleInternalName,
             @Nullable String roleDisplayName,
             long roleAdmincountPriority,
-            boolean showInAdminCount) {
+            boolean showInAdminCount,
+            String color) {
 
         return command.execute(
                 PostgresDSL.update(ROLES)
@@ -30,6 +31,7 @@ public class JooqUpdateRoleInfoAction implements UpdateRoleInformationAction {
                 .set(ROLES.DISPLAY_NAME, roleDisplayName)
                 .set(ROLES.ROLE_ADMINCOUNT_PRIORITY, roleAdmincountPriority)
                 .set(ROLES.SHOW_IN_NOSECOUNT, showInAdminCount)
+                .set(ROLES.COLOR, color)
                 .where(ROLES.ROLE_ID.eq(roleId))
         ) > 0;
     }

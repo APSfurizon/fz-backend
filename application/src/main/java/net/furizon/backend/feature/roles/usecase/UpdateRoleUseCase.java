@@ -105,7 +105,8 @@ public class UpdateRoleUseCase implements UseCase<UpdateRoleUseCase.Input, Boole
             req.getInternalName(),
             req.getDisplayName(),
             req.getRoleAdmincountPriority(),
-            req.getShowInAdminCount()
+            req.getShowInAdminCount(),
+            req.getColor()
         );
         throwDbError(res, 1, roleId, req);
 

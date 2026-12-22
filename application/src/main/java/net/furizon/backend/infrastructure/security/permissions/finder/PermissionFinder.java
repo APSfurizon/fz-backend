@@ -1,5 +1,6 @@
 package net.furizon.backend.infrastructure.security.permissions.finder;
 
+import net.furizon.backend.feature.nosecount.dto.NosecountRole;
 import net.furizon.backend.feature.roles.dto.responses.ListedRoleResponse;
 import net.furizon.backend.feature.roles.dto.responses.UserHasRoleResponse;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
@@ -11,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public interface PermissionFinder {
@@ -49,4 +51,6 @@ public interface PermissionFinder {
     @NotNull List<Role> searchRolesByName(@NotNull String name);
 
     @NotNull List<ListedRoleResponse> listPermissions();
+
+    @NotNull Map<String, NosecountRole> getNosecountRoles();
 }
