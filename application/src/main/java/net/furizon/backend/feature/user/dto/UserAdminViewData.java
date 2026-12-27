@@ -3,6 +3,7 @@ package net.furizon.backend.feature.user.dto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import net.furizon.backend.feature.admin.dto.CapabilitiesResponse;
 import net.furizon.backend.feature.badge.dto.FullInfoBadgeResponse;
 import net.furizon.backend.feature.membership.dto.MembershipCard;
 import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
@@ -50,7 +51,7 @@ public class UserAdminViewData {
     private final List<RoomInfoResponse> otherRooms;
 
     //Badge + Fursuits + bringing in current event
-    private final boolean showInNousecount;
+    private final boolean showInNosecount;
     @NotNull
     private final FullInfoBadgeResponse badgeData;
 
@@ -59,13 +60,15 @@ public class UserAdminViewData {
     private final List<Role> roles;
     @NotNull
     private final Set<Permission> permissions;
+    @NotNull
+    private final CapabilitiesResponse capabilities;
 
     //Extra
     @NotNull
     private final List<SponsorNamesForEvent> sponsorNames;
 
     @Data
-    private static class SponsorNamesForEvent {
+    public static class SponsorNamesForEvent {
         private final long eventId;
         @NotNull
         private final SponsorshipNamesResponse sponsorNames;
@@ -73,10 +76,14 @@ public class UserAdminViewData {
 
     public static class UserAdminViewDataBuilder {
         public UserAdminViewDataBuilder sponsorNames(long eventId, @NotNull SponsorshipNamesResponse sponsorNames) {
+            emptySponsorNames();
+            this.sponsorNames.add(new SponsorNamesForEvent(eventId, sponsorNames));
+            return this;
+        }
+        public UserAdminViewDataBuilder emptySponsorNames() {
             if (this.sponsorNames == null) {
                 this.sponsorNames = new ArrayList<>();
             }
-            this.sponsorNames.add(new SponsorNamesForEvent(eventId, sponsorNames));
             return this;
         }
     }

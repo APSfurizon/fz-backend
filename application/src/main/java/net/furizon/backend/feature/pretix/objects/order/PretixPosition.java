@@ -1,6 +1,7 @@
 package net.furizon.backend.feature.pretix.objects.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Builder;
 import lombok.Data;
 import net.furizon.backend.infrastructure.pretix.PretixGenericUtils;
 import org.jetbrains.annotations.NotNull;
@@ -11,9 +12,14 @@ import java.util.List;
 import java.util.Map;
 
 @Data
+@Builder
 public class PretixPosition {
     @JsonProperty("item")
     private long itemId;
+
+    @NotNull
+    @JsonProperty("order")
+    private final String originalOrderCode;
 
     @JsonProperty("id")
     private final long positionId;
@@ -78,6 +84,10 @@ public class PretixPosition {
     private final String state;
 
     @Nullable
+    @JsonProperty("require_attention")
+    private final Boolean requireAttention;
+
+    @Nullable
     @JsonProperty("valid_from")
     private final OffsetDateTime validFrom;
 
@@ -85,7 +95,14 @@ public class PretixPosition {
     @JsonProperty("valid_until")
     private final OffsetDateTime validUntil;
 
+    @Nullable
+    private final List<PretixPositionCheckin> checkins;
+
     public long getLongPrice() {
         return PretixGenericUtils.fromStrPriceToLong(price);
+    }
+
+    public boolean isCheckedIn() {
+        return checkins != null && !checkins.isEmpty();
     }
 }

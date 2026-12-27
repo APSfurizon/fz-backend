@@ -10,7 +10,9 @@ import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -21,11 +23,31 @@ public interface OrderFinder {
     @Nullable
     Order findOrderByCodeEvent(@NotNull String code, long eventId, @NotNull PretixInformation pretixService);
 
+    @NotNull
+    Map<String, Order> findOrderByCodesEvent(@NotNull Collection<String> codes,
+                                             long eventId,
+                                             @NotNull PretixInformation pretixService);
+
     @Nullable
     Order findOrderByUserIdEvent(long userId, @NotNull Event event, @NotNull PretixInformation pretixService);
 
+    @NotNull
+    Map<Long, Order> findOrderByUserIdsEvent(Collection<Long> userIds,
+                                             @NotNull Event event,
+                                             @NotNull PretixInformation pretixService);
+
+    @Nullable
+    Order findOrderByCheckinSecretEvent(@NotNull String secret,
+                                        @NotNull Event event,
+                                        @NotNull PretixInformation pretixService);
+
     @Nullable
     Order findOrderById(long orderId, @NotNull PretixInformation pretixService);
+
+    @NotNull
+    Map<Long, Order> findOrdersByTicketPositionIds(@NotNull Collection<Long> ticketPositionIds,
+                                                   @NotNull Event event,
+                                                   @NotNull PretixInformation pretixService);
 
     @Nullable
     String getOrderCodeById(long orderId);
@@ -48,6 +70,10 @@ public interface OrderFinder {
     @Nullable
     OrderDataResponse getOrderDataResponseFromUserEvent(long userId, @NotNull Event event,
                                                         @NotNull PretixInformation pretixService);
+
+    @NotNull OrderDataResponse getOrderDataResponseFromUserEvent(long userId, @NotNull Event event,
+                                                                 @NotNull Order order,
+                                                                 @NotNull PretixInformation pretixService);
 
     @Nullable
     Short getBoughtExtraFursuits(long userId, @NotNull Event event);

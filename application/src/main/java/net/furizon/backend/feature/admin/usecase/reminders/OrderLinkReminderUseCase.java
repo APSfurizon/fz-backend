@@ -16,6 +16,7 @@ import net.furizon.backend.infrastructure.usecase.UseCase;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -37,7 +38,7 @@ public class OrderLinkReminderUseCase implements UseCase<PretixInformation, Inte
                 pretixInformation.getCurrentEvent()
         );
 
-        MailRequest[] mails = new MailRequest[unlinkedOrders.size()];
+        List<MailRequest> mails = new ArrayList<>(unlinkedOrders.size());
         for (Order o : unlinkedOrders) {
             String buyerEmail = o.getBuyerEmail();
             if (buyerEmail == null || o.getOrderStatus() != OrderStatus.PAID) {
@@ -47,14 +48,14 @@ public class OrderLinkReminderUseCase implements UseCase<PretixInformation, Inte
             log.info("Sending order linking reminder email to {}", buyerEmail);
             MailRequest mail = new MailRequest();
             Locale orderLocale = o.getBuyerLocale() == null ? Locale.UK : Locale.of(o.getBuyerLocale());
-            mail.to(orderLocale, buyerEmail);
+            mail.to(orderLocale, buyerEmail, null);
             mail.subject("mail.reminder_order_link.title");
             mail.templateMessage(ReminderEmailTexts.TEMPLATE_ORDER_LINK, null,
                 MailVarPair.of(EmailVars.LINK, pretixConfig.getShop().getOrderUrl(o)),
                 MailVarPair.of(EmailVars.ORDER_CODE, o.getCode())
             );
 
-            mails[n] = mail;
+            mails.add(mail);
             n++;
         }
         //It's fine having some mails set to null

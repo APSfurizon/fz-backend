@@ -9,6 +9,7 @@ import net.furizon.backend.feature.fursuits.FursuitChecks;
 import net.furizon.backend.feature.fursuits.action.setBadge.SetFursuitBadgeAction;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.infrastructure.localization.TranslationService;
+import net.furizon.backend.infrastructure.media.StoreMethod;
 import net.furizon.backend.infrastructure.media.dto.MediaData;
 import net.furizon.backend.feature.badge.finder.BadgeFinder;
 import net.furizon.backend.feature.badge.validator.UploadUserBadgeValidator;
@@ -19,6 +20,7 @@ import net.furizon.backend.infrastructure.media.ImageCodes;
 import net.furizon.backend.infrastructure.media.SimpleImageMetadata;
 import net.furizon.backend.infrastructure.media.action.StoreMediaOnDiskAction;
 import net.furizon.backend.infrastructure.media.dto.MediaResponse;
+import net.furizon.backend.infrastructure.media.usecase.RemoveDanglingMediaUseCase;
 import net.furizon.backend.infrastructure.security.FurizonUser;
 import net.furizon.backend.infrastructure.security.GeneralChecks;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
@@ -60,6 +62,7 @@ public class UploadBadgeUsecase implements UseCase<UploadBadgeUsecase.Input, Med
     @Transactional
     public @NotNull MediaResponse executor(@NotNull Input input) {
         try {
+            RemoveDanglingMediaUseCase.mediaWriteMutexLockException();
             long userId = input.user.getUserId();
             boolean isAdmin = permissionFinder.userHasPermission(userId, Permission.CAN_MANAGE_USER_PUBLIC_INFO);
             if (input.checkTimeframe) {
@@ -120,10 +123,16 @@ public class UploadBadgeUsecase implements UseCase<UploadBadgeUsecase.Input, Med
                     throw new IllegalStateException("Unexpected value: " + input.type);
             }
 
-            return new MediaResponse(res.mediaDbId(), res.relativePath(), imageMetadata.getType());
+            return new MediaResponse(
+                    res.mediaDbId(),
+                    MediaData.getFullPath(Objects.requireNonNull(StoreMethod.DISK), res.relativePath()),
+                    imageMetadata.getType()
+            );
         } catch (IOException e) {
             log.error("An error occurred while uploading a badge", e);
             throw new ApiException(translationService.error("badge.upload.fail"), ImageCodes.ERROR_WHILE_UPLOADING);
+        } finally {
+            RemoveDanglingMediaUseCase.mediaWriteMutexUnlock();
         }
     }
 

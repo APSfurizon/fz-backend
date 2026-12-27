@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.pretix.objects.event.action.insert;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.infrastructure.jackson.JsonSerializer;
@@ -14,6 +15,7 @@ import static net.furizon.jooq.generated.Tables.EVENTS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqInsertNewEventAction implements InsertNewEventAction {
     private final SqlCommand command;
 
@@ -33,12 +35,14 @@ public class JooqInsertNewEventAction implements InsertNewEventAction {
                     EVENTS.EVENT_NAMES_JSON,
                     EVENTS.EVENT_IS_LIVE,
                     EVENTS.EVENT_TEST_MODE_ENABLED,
-                    EVENTS.EVENT_IS_PUBLIC
+                    EVENTS.EVENT_IS_PUBLIC,
+                    EVENTS.EVENT_GEO_LAT,
+                    EVENTS.EVENT_GEO_LON
                 )
                 .values(
                     event.getSlug(),
-                    event.getDateTo(),
-                    event.getDateFrom(),
+                    event.getPretixDateTo(),
+                    event.getPretixDateFrom(),
                     event.isCurrent(),
                     event.getPublicUrl(),
                     Optional
@@ -47,7 +51,9 @@ public class JooqInsertNewEventAction implements InsertNewEventAction {
                         .orElse(null),
                     event.isLive(),
                     event.isTestModeEnabled(),
-                    event.isPublic()
+                    event.isPublic(),
+                    event.getGeoLatitude(),
+                    event.getGeoLongitude()
                 ).returning(EVENTS.ID)
         ).getFirst().get(EVENTS.ID);
     }

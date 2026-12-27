@@ -44,7 +44,7 @@ public class FursuitBringToCurrentEventReminderUseCase implements UseCase<Event,
                 usr,
                 TEMPLATE_FURSUIT_BRING_TO_EVENT,
                 MailVarPair.of(EmailVars.LINK, frontendConfig.getBadgePageUrl()),
-                MailVarPair.of(EmailVars.EVENT_NAME, event.getLocalizedName(translationService))
+                MailVarPair.of(EmailVars.EVENT_NAME, event.getLocalizedName(translationService, usr.getLanguage()))
             ).subject("mail.reminder_fursuit_bring-to-current-event.title");
             n++;
         }

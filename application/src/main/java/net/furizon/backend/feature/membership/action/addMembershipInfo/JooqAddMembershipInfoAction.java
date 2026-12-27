@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.membership.action.addMembershipInfo;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
 import net.furizon.backend.feature.pretix.objects.event.Event;
@@ -12,6 +13,7 @@ import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqAddMembershipInfoAction implements AddMembershipInfoAction {
     @NotNull private final SqlCommand sqlCommand;
 
@@ -30,6 +32,7 @@ public class JooqAddMembershipInfoAction implements AddMembershipInfoAction {
                     MEMBERSHIP_INFO.INFO_BIRTH_REGION,
                     MEMBERSHIP_INFO.INFO_BIRTH_COUNTRY,
                     MEMBERSHIP_INFO.INFO_BIRTHDAY,
+                    MEMBERSHIP_INFO.INFO_CITIZENSHIP,
                     MEMBERSHIP_INFO.INFO_ADDRESS,
                     MEMBERSHIP_INFO.INFO_ZIP,
                     MEMBERSHIP_INFO.INFO_CITY,
@@ -57,6 +60,7 @@ public class JooqAddMembershipInfoAction implements AddMembershipInfoAction {
                     personalUserInformation.getBirthRegion(),
                     personalUserInformation.getBirthCountry(),
                     personalUserInformation.getBirthday(),
+                    personalUserInformation.getCitizenship(),
                     personalUserInformation.getResidenceAddress(),
                     personalUserInformation.getResidenceZipCode(),
                     personalUserInformation.getResidenceCity(),

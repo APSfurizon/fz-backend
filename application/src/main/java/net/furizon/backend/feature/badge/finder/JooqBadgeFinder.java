@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.badge.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.badge.dto.BadgeToPrint;
 import net.furizon.backend.feature.badge.mapper.JooqBadgeToPrintMapper;
@@ -35,6 +36,7 @@ import static net.furizon.jooq.generated.Tables.USER_HAS_ROLE;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqBadgeFinder implements BadgeFinder {
     @NotNull private final MediaFinder mediaFinder;
     @NotNull private final SqlQuery sqlQuery;
@@ -136,6 +138,7 @@ public class JooqBadgeFinder implements BadgeFinder {
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_CODE,
                 ORDERS.ORDER_DAILY_DAYS,
                 ORDERS.ORDER_SERIAL_IN_EVENT,
@@ -175,6 +178,7 @@ public class JooqBadgeFinder implements BadgeFinder {
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_CODE,
                 ORDERS.ORDER_DAILY_DAYS,
                 ORDERS.ORDER_SERIAL_IN_EVENT,

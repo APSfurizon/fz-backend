@@ -10,9 +10,10 @@ import net.furizon.backend.feature.admin.dto.CapabilitiesResponse;
 import net.furizon.backend.feature.admin.dto.GenerateBadgeRequest;
 import net.furizon.backend.feature.admin.dto.PreviewFursuitBadgeResponse;
 import net.furizon.backend.feature.admin.dto.PreviewUserBadgeResponse;
-import net.furizon.backend.feature.admin.usecase.export.GenerateBadgesHtmlUseCase;
 import net.furizon.backend.feature.admin.usecase.GetCapabilitiesUseCase;
 import net.furizon.backend.feature.admin.usecase.export.ExportHotelUseCase;
+import net.furizon.backend.feature.admin.usecase.export.ExportShirtUseCase;
+import net.furizon.backend.feature.admin.usecase.export.GenerateBadgesHtmlUseCase;
 import net.furizon.backend.feature.admin.usecase.export.PreviewFursuitBadgesUseCase;
 import net.furizon.backend.feature.admin.usecase.export.PreviewUserBadgesUseCase;
 import net.furizon.backend.feature.admin.usecase.reminders.EmptyRoomReminderUseCase;
@@ -21,15 +22,18 @@ import net.furizon.backend.feature.admin.usecase.reminders.FursuitBadgeReminderU
 import net.furizon.backend.feature.admin.usecase.reminders.FursuitBringToCurrentEventReminderUseCase;
 import net.furizon.backend.feature.admin.usecase.reminders.OrderLinkReminderUseCase;
 import net.furizon.backend.feature.admin.usecase.reminders.UserBadgeReminderUseCase;
+import net.furizon.backend.feature.membership.usecase.SendMembershipCardEmails;
 import net.furizon.backend.infrastructure.media.action.DeleteMediaFromDiskAction;
 import net.furizon.backend.infrastructure.media.usecase.RemoveDanglingMediaUseCase;
 import net.furizon.backend.infrastructure.pretix.PretixConfig;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
 import net.furizon.backend.infrastructure.security.FurizonUser;
+import net.furizon.backend.infrastructure.security.GeneralResponseCodes;
 import net.furizon.backend.infrastructure.security.annotation.PermissionRequired;
 import net.furizon.backend.infrastructure.security.annotation.PermissionRequiredMode;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.usecase.UseCaseExecutor;
+import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -76,14 +80,20 @@ public class AdminController {
         return "pong";
     }
 
+    @GetMapping("/exception")
+    public void exception() {
+        throw new ApiException("Exception", GeneralResponseCodes.GENERIC_ERROR);
+    }
+
     @GetMapping("/countdown")
     public String countdown() {
         OffsetDateTime bookingStart = pretixConfig.getEvent().getPublicBookingStartTime();
         if (bookingStart == null) {
             bookingStart = OffsetDateTime.now();
         }
-        Duration remaining = Duration.between(bookingStart, OffsetDateTime.now());
-        return "Start time: " + bookingStart + "; Remaining time: " + remaining;
+        OffsetDateTime now = OffsetDateTime.now();
+        Duration remaining = Duration.between(bookingStart, now);
+        return "Start time: " + bookingStart + "; Server time: " + now + "; Remaining time: " + remaining;
     }
 
     @Operation(summary = "Gets what an user can do in the admin panel", description =
@@ -179,6 +189,18 @@ public class AdminController {
         log.info("Sent {} expired documents emails", sent);
     }
 
+    @Operation(summary = "Sends membership cards by email", description =
+        "Sends to all person who have not received yet a membership card valid for the current event by "
+        + "email. The membership card has to be registered first")
+    @PermissionRequired(permissions = {Permission.CAN_MANAGE_MEMBERSHIP_CARDS})
+    @GetMapping("/mail-reminders/send-membership-card")
+    public void sendMembershipCard(
+            @AuthenticationPrincipal @NotNull final FurizonUser user
+    ) {
+        int sent = executor.execute(SendMembershipCardEmails.class, pretixInformation.getCurrentEvent());
+        log.info("Sent {} membership card emails", sent);
+    }
+
 
     /*
   ________   _______   ____  _____ _______ _____
@@ -190,7 +212,8 @@ public class AdminController {
      */
 
     @Operation(summary = "Exports the list of user for the hotel")
-    @PermissionRequired(permissions = {Permission.CAN_MANAGE_USER_PUBLIC_INFO})
+    @PermissionRequired(permissions = {Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER},
+                        mode = PermissionRequiredMode.ANY)
     @GetMapping(value = "/export/hotel-user-list")
     public ResponseEntity<String> exportHotel(
             @AuthenticationPrincipal @NotNull final FurizonUser user
@@ -198,6 +221,22 @@ public class AdminController {
         log.info("User {} is exporting hotel users list", user.getUserId());
         String data = executor.execute(ExportHotelUseCase.class, pretixInformation);
         String fileName = "hotel-user-list-" + System.currentTimeMillis() + ".csv";
+        return ResponseEntity.ok()
+                             .contentType(new MediaType("text", "csv"))
+                             .header("Content-Disposition", "attachment; filename=\"" + fileName + "\"")
+                             .body(data);
+    }
+
+    @Operation(summary = "Exports the list of users with their shirt size")
+    @PermissionRequired(permissions = {Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER},
+                        mode = PermissionRequiredMode.ANY)
+    @GetMapping(value = "/export/shirt-user-list")
+    public ResponseEntity<String> exportShirts(
+            @AuthenticationPrincipal @NotNull final FurizonUser user
+    ) {
+        log.info("User {} is exporting shirt users list", user.getUserId());
+        String data = executor.execute(ExportShirtUseCase.class, pretixInformation);
+        String fileName = "shirt-user-list-" + System.currentTimeMillis() + ".csv";
         return ResponseEntity.ok()
                              .contentType(new MediaType("text", "csv"))
                              .header("Content-Disposition", "attachment; filename=\"" + fileName + "\"")

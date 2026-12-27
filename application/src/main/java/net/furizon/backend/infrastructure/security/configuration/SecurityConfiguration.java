@@ -73,6 +73,7 @@ public class SecurityConfiguration {
                     pathPattern(HttpMethod.GET, "/swagger-ui/**"),
                     pathPattern(HttpMethod.GET, "/api/v1/events/**"),
                     pathPattern(HttpMethod.GET, "/api/v1/counts/bopos"),
+                    pathPattern(HttpMethod.GET, "/api/v1/counts/admins"),
                     pathPattern(HttpMethod.GET, "/api/v1/counts/fursuit"),
                     pathPattern(HttpMethod.GET, "/api/v1/counts/sponsors"),
                     pathPattern(HttpMethod.POST, "/api/v1/authentication/login"),
@@ -85,6 +86,7 @@ public class SecurityConfiguration {
                     pathPattern(HttpMethod.GET, "/api/v1/states/by-country"),
                     pathPattern(HttpMethod.GET, "/api/v1/admin/countdown"),
                     pathPattern(HttpMethod.GET, "/api/v1/admin/ping")
+                    pathPattern(HttpMethod.GET, "/api/v1/gallery/pub/**")
                 )
                 .permitAll()
                 .anyRequest()
@@ -114,6 +116,7 @@ public class SecurityConfiguration {
             List.of("*")
         );
         corsConfiguration.setAllowCredentials(true);
+        corsConfiguration.setMaxAge(securityConfig.getCorsCacheSecs());
 
         final var urlBasedCorsConfigurationSource = new UrlBasedCorsConfigurationSource();
         urlBasedCorsConfigurationSource.registerCorsConfiguration("/**", corsConfiguration);

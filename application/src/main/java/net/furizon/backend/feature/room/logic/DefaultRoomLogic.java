@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.room.logic;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.nosecount.dto.NosecountRoom;
@@ -23,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.util.postgres.PostgresDSL;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +38,7 @@ import static net.furizon.jooq.generated.Tables.ROOM_GUESTS;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class DefaultRoomLogic implements RoomLogic {
     @NotNull private final OrderFinder orderFinder;
     @NotNull private final RoomFinder roomFinder;
@@ -64,8 +67,11 @@ public class DefaultRoomLogic implements RoomLogic {
         );
         if (!r.isPresent()) {
             log.error("Order not found while creating a room for user {} and event {}", userId, event);
-            throw new ApiException(translationService.error("room.create_fail_no_order"),
-                    GeneralResponseCodes.ORDER_NOT_FOUND);
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    translationService.error("room.create_fail_no_order"),
+                    GeneralResponseCodes.ORDER_NOT_FOUND
+            );
         }
         long orderId = r.get().get(ORDERS.ID);
         //Actual creation of the room
@@ -175,17 +181,16 @@ public class DefaultRoomLogic implements RoomLogic {
         ).getFirst().get(ROOM_GUESTS.ROOM_GUEST_ID);
     }
 
-    @Override
-    @Transactional
-    public boolean inviteAccept(long guestId, long invitedUserId, long roomId,
-                                @NotNull Event event, @NotNull PretixInformation pretixInformation) {
-        log.info("Guest {} has accepted room invitation", guestId);
-        //Deletes pending invitation for user in event
-        command.execute(
+    private int clearPendingInvitation(long userId, @Nullable Long excludeGuestId, @NotNull Event event) {
+        Condition condition = ROOM_GUESTS.USER_ID.eq(userId);
+        if (excludeGuestId != null) {
+            condition = condition.and(ROOM_GUESTS.ROOM_GUEST_ID.notEqual(excludeGuestId));
+        }
+
+        return command.execute(
             PostgresDSL.deleteFrom(ROOM_GUESTS)
             .where(
-                ROOM_GUESTS.USER_ID.eq(invitedUserId)
-                .and(ROOM_GUESTS.ROOM_GUEST_ID.notEqual(guestId))
+                condition
                 .and(ROOM_GUESTS.ROOM_ID.in(
                     PostgresDSL.select(ROOMS.ROOM_ID)
                     .from(ROOMS)
@@ -197,6 +202,15 @@ public class DefaultRoomLogic implements RoomLogic {
                 ))
             )
         );
+    }
+
+    @Override
+    @Transactional
+    public boolean inviteAccept(long guestId, long invitedUserId, long roomId,
+                                @NotNull Event event, @NotNull PretixInformation pretixInformation) {
+        log.info("Guest {} has accepted room invitation", guestId);
+        //Deletes pending invitation for user in event
+        clearPendingInvitation(invitedUserId, guestId, event);
 
         return command.execute(
             PostgresDSL.update(ROOM_GUESTS)
@@ -409,16 +423,8 @@ public class DefaultRoomLogic implements RoomLogic {
                 + "targetUsrId={}; sourceUsrId={}; roomId={}; event = {}",
                 targetUsrId, sourceUsrId, roomId, event);
         BiFunction<RoomGuest, RoomGuest, Boolean> updateDb = (targetGuest, sourceGuest) -> {
-            boolean result = command.execute(
-                PostgresDSL.update(ORDERS)
-                .set(ORDERS.USER_ID, targetUsrId)
-                .where(
-                    ORDERS.USER_ID.eq(sourceUsrId)
-                    .and(ORDERS.EVENT_ID.eq(event.getId()))
-                )
-            ) > 0;
-            logExchangeError(result, 0, targetUsrId, sourceUsrId, event);
-            return result;
+            clearPendingInvitation(sourceUsrId, null, event);
+            return true;
         };
         if (roomId < 0L) {
             return updateDb.apply(null, null);
@@ -449,7 +455,11 @@ public class DefaultRoomLogic implements RoomLogic {
         sourceGuest = srcGuests.stream().filter(g -> g.getUserId() == sourceUsrId).findFirst().orElse(null);
         if (sourceGuest == null) {
             log.error("[ROOM_EXCHANGE] No guest found in room {} with userId {}", roomId, sourceUsrId);
-            throw new ApiException(translationService.error("room.guest.not_found"), RoomErrorCodes.GUEST_NOT_FOUND);
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    translationService.error("room.guest.not_found"),
+                    RoomErrorCodes.GUEST_NOT_FOUND
+            );
         }
 
         boolean res;
@@ -569,8 +579,11 @@ public class DefaultRoomLogic implements RoomLogic {
         var r = roomFinder.getRoomIdFromOwnerUserId(userId, event);
         if (!r.isPresent()) {
             log.error("No room found for user {} in event {} while refunding", userId, event);
-            throw new ApiException(translationService.error("room.exchange.room_not_found"),
-                    RoomErrorCodes.ROOM_NOT_FOUND);
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    translationService.error("room.exchange.room_not_found"),
+                    RoomErrorCodes.ROOM_NOT_FOUND
+            );
         }
         return this.deleteRoom(r.get());
     }

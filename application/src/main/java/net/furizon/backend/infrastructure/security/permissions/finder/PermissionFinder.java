@@ -1,7 +1,7 @@
 package net.furizon.backend.infrastructure.security.permissions.finder;
 
-import net.furizon.backend.feature.roles.dto.ListedRoleResponse;
-import net.furizon.backend.feature.roles.dto.UserHasRoleResponse;
+import net.furizon.backend.feature.roles.dto.responses.ListedRoleResponse;
+import net.furizon.backend.feature.roles.dto.responses.UserHasRoleResponse;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.security.permissions.Role;
 import net.furizon.backend.infrastructure.security.permissions.dto.JooqPermission;
@@ -9,6 +9,7 @@ import net.furizon.backend.infrastructure.security.permissions.dto.JooqUserHasRo
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -40,6 +41,12 @@ public interface PermissionFinder {
     boolean userHasRole(long userId, @NotNull String roleInternalName);
 
     boolean userHasPermission(long userId, @NotNull Permission permission);
+    boolean userHasAnyPermission(long userId, @NotNull Collection<Permission> permissions);
+    boolean userHasAnyPermission(long userId, @NotNull Permission... permissions);
+    boolean userHasAllPermissions(long userId, @NotNull Collection<Permission> permissions);
+    boolean userHasAllPermissions(long userId, @NotNull Permission... permissions);
+
+    @NotNull List<Role> searchRolesByName(@NotNull String name);
 
     @NotNull List<ListedRoleResponse> listPermissions();
 }

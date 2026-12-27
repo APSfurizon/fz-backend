@@ -11,8 +11,11 @@ import java.util.Locale;
 import java.util.UUID;
 
 public interface SessionAuthenticationManager {
+
     //Write
-    boolean updateSession(@NotNull UUID sessionId, @NotNull String clientIp);
+    int clearExpiredSessions();
+
+    boolean updateSession(@NotNull Session session, @NotNull String clientIp, long userId);
     boolean deleteSession(@NotNull UUID sessionId);
     @NotNull UUID createSession(long userId, @NotNull String clientIp, @Nullable String userAgent);
 
@@ -37,6 +40,7 @@ public interface SessionAuthenticationManager {
     void disableUser(long userId);
     void renableUser(long userId);
 
+    void changeEmail(long userId, @NotNull String mail);
     void changePassword(long userId, @NotNull String password);
     @Nullable Long getUserIdFromPasswordResetReqId(@Nullable UUID pwResetId);
     boolean deletePasswordResetAttempt(@NotNull UUID pwResetId);

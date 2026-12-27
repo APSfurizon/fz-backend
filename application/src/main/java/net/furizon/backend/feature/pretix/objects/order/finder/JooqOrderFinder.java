@@ -1,11 +1,14 @@
 package net.furizon.backend.feature.pretix.objects.order.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.feature.pretix.objects.order.Order;
 import net.furizon.backend.feature.pretix.objects.order.mapper.JooqOrderMapper;
 import net.furizon.backend.feature.pretix.ordersworkflow.dto.response.OrderDataResponse;
 import net.furizon.backend.feature.room.dto.RoomData;
+import net.furizon.backend.feature.room.dto.RoomInfo;
+import net.furizon.backend.feature.room.finder.RoomFinder;
 import net.furizon.backend.infrastructure.fursuits.FursuitConfig;
 import net.furizon.backend.infrastructure.pretix.PretixConfig;
 import net.furizon.backend.infrastructure.pretix.model.Board;
@@ -21,7 +24,10 @@ import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +37,7 @@ import static net.furizon.jooq.generated.Tables.ORDERS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqOrderFinder implements OrderFinder {
     @NotNull private final SqlQuery query;
 
@@ -38,6 +45,8 @@ public class JooqOrderFinder implements OrderFinder {
     @NotNull private final PretixConfig pretixConfig;
 
     @NotNull private final JooqOrderMapper orderMapper;
+
+    @NotNull private final RoomFinder roomFinder;
 
     @Override
     public @NotNull Set<String> findOrderCodesForEvent(@NotNull Event event) {
@@ -71,6 +80,23 @@ public class JooqOrderFinder implements OrderFinder {
     }
 
     @Override
+    public @NotNull Map<String, Order> findOrderByCodesEvent(@NotNull Collection<String> codes,
+                                                             long eventId,
+                                                             @NotNull PretixInformation pretixService) {
+        return query.fetch(
+            selectFrom()
+            .where(
+                ORDERS.ORDER_CODE.in(codes))
+                .and(ORDERS.EVENT_ID.eq(eventId)
+            )
+            .limit(codes.size())
+        ).stream().collect(Collectors.toMap(
+                c -> c.get(ORDERS.ORDER_CODE),
+                e -> orderMapper.map(e, pretixService)
+        ));
+    }
+
+    @Override
     public @Nullable Order findOrderByUserIdEvent(long userId,
                                                   @NotNull Event event,
                                                   @NotNull PretixInformation pretixService) {
@@ -85,12 +111,65 @@ public class JooqOrderFinder implements OrderFinder {
     }
 
     @Override
+    public @NotNull Map<Long, Order> findOrderByUserIdsEvent(Collection<Long> userIds,
+                                                             @NotNull Event event,
+                                                             @NotNull PretixInformation pretixService) {
+        return query.fetch(
+            selectFrom()
+            .where(
+                ORDERS.USER_ID.in(userIds))
+                .and(ORDERS.EVENT_ID.eq(event.getId())
+            )
+            .limit(userIds.size())
+        ).stream().collect(Collectors.toMap(
+                c -> c.get(ORDERS.USER_ID),
+                e -> orderMapper.map(e, pretixService)
+        ));
+    }
+
+    @Override
+    public @Nullable Order findOrderByCheckinSecretEvent(@NotNull String checkinSecret,
+                                                         @NotNull Event event,
+                                                         @NotNull PretixInformation pretixService) {
+        return query.fetchFirst(
+            selectFrom()
+            .where(
+                ORDERS.ORDER_CHECKIN_SECRET.eq(checkinSecret))
+                .and(ORDERS.EVENT_ID.eq(event.getId())
+            )
+            .limit(1)
+        ).mapOrNull(e -> orderMapper.map(e, pretixService));
+    }
+
+    @Override
     public @Nullable Order findOrderById(long orderId, @NotNull PretixInformation pretixService) {
         return query.fetchFirst(
             selectFrom()
             .where(ORDERS.ID.eq(orderId))
             .limit(1)
         ).mapOrNull(e -> orderMapper.map(e, pretixService));
+    }
+
+    @Override
+    public @NotNull Map<Long, Order> findOrdersByTicketPositionIds(@NotNull Collection<Long> ticketPositionIds,
+                                                                   @NotNull Event event,
+                                                                   @NotNull PretixInformation pretixService) {
+        if (ticketPositionIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return query.fetch(
+            selectFrom()
+            .where(
+                ORDERS.ORDER_TICKET_POSITION_ID.in(ticketPositionIds)
+                .and(ORDERS.EVENT_ID.eq(event.getId()))
+            )
+            .limit(ticketPositionIds.size())
+        ).stream().collect(
+                Collectors.toMap(
+                        e -> e.get(ORDERS.ORDER_TICKET_POSITION_ID),
+                        e -> orderMapper.map(e, pretixService)
+                )
+        );
     }
 
     @Override
@@ -154,49 +233,69 @@ public class JooqOrderFinder implements OrderFinder {
     @Override
     public @Nullable OrderDataResponse getOrderDataResponseFromUserEvent(long userId, @NotNull Event event,
                                                                          @NotNull PretixInformation pretixService) {
-        OrderDataResponse orderDataResponse = null;
         Order order = findOrderByUserIdEvent(userId, event, pretixService);
-        if (order != null) {
-            Sponsorship sponsorship = order.getSponsorship();
-            boolean isDaily = order.isDaily();
-            var orderDataBuilder = OrderDataResponse.builder()
-                    .code(order.getCode())
-                    .checkinSecret(order.getCheckinSecret())
-                    .orderStatus(order.getOrderStatus())
-                    .sponsorship(sponsorship)
-                    .extraDays(order.getExtraDays())
-                    .board(order.getBoard())
-                    .isDailyTicket(isDaily);
+        return order == null ? null : getOrderDataResponseFromUserEvent(userId, event, order, pretixService);
+    }
+    @Override
+    public @NotNull OrderDataResponse getOrderDataResponseFromUserEvent(long userId, @NotNull Event event,
+                                                                        @NotNull Order order,
+                                                                        @NotNull PretixInformation pretixService) {
+        OffsetDateTime from = event.getCorrectDateFrom();
+        OffsetDateTime to = event.getCorrectDateTo();
+        Sponsorship sponsorship = order.getSponsorship();
+        ExtraDays extraDays = order.getExtraDays();
+        boolean isDaily = order.isDaily();
+        boolean hasRoom = order.hasRoom();
+        boolean isInRoom = roomFinder.isUserInAroom(userId, event.getId(), false);
 
-            var sponsorItemId = pretixService.getSponsorIds(sponsorship, event.getId()).stream().findFirst();
-            sponsorItemId.ifPresent(id -> orderDataBuilder.sponsorNames(pretixService.getVariationNames(id)));
+        var orderDataBuilder = OrderDataResponse.builder()
+                .code(order.getCode())
+                .checkinSecret(order.getCheckinSecret())
+                .orderStatus(order.getOrderStatus())
+                .sponsorship(sponsorship)
+                .extraDays(extraDays)
+                .board(order.getBoard())
+                .isDailyTicket(isDaily);
 
-            OffsetDateTime from = event.getDateFromExcludeEarly(pretixConfig.getEvent().isIncludeEarlyInDailyCount());
-            if (isDaily && from != null) {
-                orderDataBuilder.dailyDays(
-                        order.getDailyDays().stream().map(
-                                d -> from.plusDays(d).toLocalDate()
-                        ).collect(Collectors.toSet())
-                );
-            }
-            if (order.hasRoom()) {
-                short roomCapacity = order.getRoomCapacity();
-                long roomItemId = Objects.requireNonNull(order.getPretixRoomItemId());
-                orderDataBuilder.room(
-                        new RoomData(
-                                roomCapacity,
-                                roomItemId,
-                                order.getRoomInternalName(),
-                                pretixService.getItemNames(roomItemId)
-                        )
-                );
-            }
+        var sponsorItemId = pretixService.getSponsorIds(sponsorship, event.getId()).stream().findFirst();
+        sponsorItemId.ifPresent(id -> orderDataBuilder.sponsorNames(pretixService.getVariationNames(id)));
 
-            orderDataBuilder.totalFursuits((short) (fursuitConfig.getDefaultFursuitsNo() + order.getExtraFursuits()));
-
-            orderDataResponse = orderDataBuilder.build();
+        if (isDaily && from != null) {
+            orderDataBuilder.dailyDays(order.getDailyDaysDates());
         }
-        return orderDataResponse;
+        if (hasRoom) {
+            short roomCapacity = order.getRoomCapacity();
+            long roomItemId = Objects.requireNonNull(order.getPretixRoomItemId());
+            orderDataBuilder.room(
+                    new RoomData(
+                            roomCapacity,
+                            roomItemId,
+                            order.getRoomInternalName(),
+                            pretixService.getItemNames(roomItemId)
+                    )
+            );
+        }
+        if (!isDaily && !hasRoom && !isInRoom) {
+            //Normal ticket without room
+            if (from != null) {
+                orderDataBuilder.noRoomTicketFromDate(from.toLocalDate());
+            }
+            if (to != null) {
+                orderDataBuilder.noRoomTicketToDate(
+                    (pretixConfig.getEvent().isExcludeCheckoutForNoRoomTickets()
+                            ? to.minusDays(ExtraDays.CHECKOUT_DAYS_NO)
+                            : to
+                    ).toLocalDate()
+                );
+            }
+        }
+        if (isInRoom || hasRoom) {
+            orderDataBuilder.checkinDate(RoomInfo.computeCheckin(event, extraDays))
+                            .checkoutDate(RoomInfo.computeCheckout(event, extraDays));
+        }
+
+        orderDataBuilder.totalFursuits((short) (fursuitConfig.getDefaultFursuitsNo() + order.getExtraFursuits()));
+        return orderDataBuilder.build();
     }
 
     @Override
@@ -307,6 +406,8 @@ public class JooqOrderFinder implements OrderFinder {
                         ORDERS.ORDER_REQUIRES_ATTENTION,
                         ORDERS.ORDER_CHECKIN_TEXT,
                         ORDERS.ORDER_INTERNAL_COMMENT,
+                        ORDERS.ORDER_CUSTOMER_NOTES,
+                        ORDERS.ORDER_INCLUDED_GADGETS,
                         ORDERS.USER_ID,
                         ORDERS.EVENT_ID,
                         ORDERS.ORDER_SERIAL_IN_EVENT

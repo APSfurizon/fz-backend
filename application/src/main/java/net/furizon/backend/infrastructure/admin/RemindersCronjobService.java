@@ -7,11 +7,14 @@ import net.furizon.backend.feature.admin.usecase.reminders.FursuitBadgeReminderU
 import net.furizon.backend.feature.admin.usecase.reminders.FursuitBringToCurrentEventReminderUseCase;
 import net.furizon.backend.feature.admin.usecase.reminders.OrderLinkReminderUseCase;
 import net.furizon.backend.feature.admin.usecase.reminders.UserBadgeReminderUseCase;
+import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
 import net.furizon.backend.infrastructure.usecase.UseCaseExecutor;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+
+import java.time.OffsetDateTime;
 
 @Slf4j
 @Service
@@ -52,7 +55,13 @@ public class RemindersCronjobService {
     @Scheduled(cron = "${reminders.cronjobs.expired-id}")
     public void checkExpiredIdCards() {
         log.info("[EXPIRED IDs] Reminding users with expired ID cards");
-        int sent = useCaseExecutor.execute(ExpiredIdReminderUseCase.class, pretixInformation.getCurrentEvent());
-        log.info("Sent {} expired id emails", sent);
+        Event event = pretixInformation.getCurrentEvent();
+        OffsetDateTime to = event.getCorrectDateTo();
+        if (to == null || OffsetDateTime.now().isBefore(to)) {
+            int sent = useCaseExecutor.execute(ExpiredIdReminderUseCase.class, event);
+            log.info("Sent {} expired id emails", sent);
+        } else {
+            log.info("[EXPIRED IDs] Skipping to event being over");
+        }
     }
 }

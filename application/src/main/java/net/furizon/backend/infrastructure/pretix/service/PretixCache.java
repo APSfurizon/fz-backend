@@ -2,6 +2,7 @@ package net.furizon.backend.infrastructure.pretix.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.Gadget;
 import net.furizon.backend.feature.pretix.objects.product.HotelCapacityPair;
 import net.furizon.backend.feature.pretix.objects.product.PretixProductBundle;
 import net.furizon.backend.feature.pretix.objects.question.PretixOption;
@@ -42,6 +43,15 @@ class PretixCache {
     //map id -> room names
     @NotNull
     final Cache<Long, Map<String, String>> variationIdToNames = Caffeine.newBuilder().build();
+    @NotNull
+    final Cache<Long, Boolean> isInternalItem = Caffeine.newBuilder().build();
+    @NotNull
+    final Cache<Long, Boolean> isInternalVariation = Caffeine.newBuilder().build();
+    @NotNull
+    final Cache<Long, List<Gadget>> itemIdToGadgets = Caffeine.newBuilder().build();
+    @NotNull
+    final Cache<Long, List<Gadget>> variationIdToGadgets = Caffeine.newBuilder().build();
+
 
     //Questions
     @NotNull
@@ -73,6 +83,41 @@ class PretixCache {
     @NotNull
     final Cache<Long, Board> variationIdToBoard = Caffeine.newBuilder().build();
 
+
+    public void importCache(@NotNull PretixCache otherCache) {
+        //General
+        itemIdToPrice.putAll(otherCache.itemIdToPrice.asMap());
+        variationIdToPrice.putAll(otherCache.variationIdToPrice.asMap());
+        variationIdToItem.putAll(otherCache.variationIdToItem.asMap());
+        itemIdToBundle.putAll(otherCache.itemIdToBundle.asMap());
+        itemIdToQuota.putAll(otherCache.itemIdToQuota.asMap());
+        variationIdToQuota.putAll(otherCache.variationIdToQuota.asMap());
+        itemIdToNames.putAll(otherCache.itemIdToNames.asMap());
+        variationIdToNames.putAll(otherCache.variationIdToNames.asMap());
+        isInternalItem.putAll(otherCache.isInternalItem.asMap());
+        isInternalVariation.putAll(otherCache.isInternalVariation.asMap());
+
+        //Questions
+        questionIdToType.putAll(otherCache.questionIdToType.asMap());
+        questionIdToIdentifier.putAll(otherCache.questionIdToIdentifier.asMap());
+        questionIdToOptions.putAll(otherCache.questionIdToOptions.asMap());
+
+        //Tickets
+        dailyIdToDay.putAll(otherCache.dailyIdToDay.asMap());
+
+        //Sponsors
+        sponsorshipIdToType.putAll(otherCache.sponsorshipIdToType.asMap());
+
+        //Extra days
+        extraDaysIdToDay.putAll(otherCache.extraDaysIdToDay.asMap());
+
+        //Rooms
+        roomIdToInfo.putAll(otherCache.roomIdToInfo.asMap());
+
+        //Board
+        variationIdToBoard.putAll(otherCache.variationIdToBoard.asMap());
+    }
+
     public void invalidate() {
         //General
         itemIdToPrice.invalidateAll();
@@ -83,6 +128,8 @@ class PretixCache {
         variationIdToQuota.invalidateAll();
         itemIdToNames.invalidateAll();
         variationIdToNames.invalidateAll();
+        isInternalItem.invalidateAll();
+        isInternalVariation.invalidateAll();
 
         //Questions
         questionIdToType.invalidateAll();

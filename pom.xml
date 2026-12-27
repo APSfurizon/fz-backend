@@ -35,7 +35,7 @@
         <checkstyle.version>10.18.2</checkstyle.version>
         <spring.boot.version>4.0.0</spring.boot.version>
         <postgresql.version>42.7.8</postgresql.version>
-        <jooq.version>3.20.9</jooq.version>
+        <jooq.version>3.19.30</jooq.version>
         <commons.lang.version>3.20.0</commons.lang.version>
         <guava.version>33.5.0-jre</guava.version>
         <uuid.creator.version>6.0.0</uuid.creator.version>
@@ -48,6 +48,8 @@
         <org.zalando.version>3.12.3</org.zalando.version>
         <org.springdoc.version>3.0.0</org.springdoc.version>
         <tools.jackson.version>3.0.3</tools.jackson.version>
+        <software.amazon.awssdk.version>2.42.9</software.amazon.awssdk.version>
+        <commons-io.version>2.21.0</commons-io.version>
     </properties>
     <dependencies>
         <dependency>

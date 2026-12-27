@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.fursuits.action.createFursuit;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.fursuits.action.bringFursuitToEvent.UpdateBringFursuitToEventAction;
 import net.furizon.backend.feature.pretix.objects.order.Order;
@@ -14,6 +15,7 @@ import static net.furizon.jooq.generated.Tables.FURSUITS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqCreateFursuitAction implements CreateFursuitAction {
     @NotNull private final UpdateBringFursuitToEventAction updateBringFursuitToEventAction;
     @NotNull private final SqlCommand command;
@@ -23,7 +25,7 @@ public class JooqCreateFursuitAction implements CreateFursuitAction {
     public long invoke(
             long ownerId,
             @NotNull String name,
-            @NotNull String species,
+            @Nullable String species,
             boolean showInFursuitCount,
             boolean showOwner,
             @Nullable Order linkedOrder

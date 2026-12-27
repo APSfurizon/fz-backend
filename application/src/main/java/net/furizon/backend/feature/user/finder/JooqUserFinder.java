@@ -1,6 +1,10 @@
 package net.furizon.backend.feature.user.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
+import net.furizon.backend.feature.admin.dto.ShirtExportRow;
+import net.furizon.backend.feature.admin.mapper.ShirtExportRowMapper;
+import net.furizon.backend.feature.membership.dto.MembershipCard;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.feature.user.User;
 import net.furizon.backend.feature.user.dto.UserDisplayData;
@@ -12,18 +16,24 @@ import net.furizon.backend.feature.user.mapper.JooqUserMapper;
 import net.furizon.backend.feature.user.objects.SearchUserResult;
 import net.furizon.backend.infrastructure.pretix.model.OrderStatus;
 import net.furizon.jooq.infrastructure.query.SqlQuery;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.Condition;
+import org.jooq.SelectConnectByStep;
 import org.jooq.SelectJoinStep;
 import org.jooq.Table;
 import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static net.furizon.jooq.generated.Tables.AUTHENTICATIONS;
+import static net.furizon.jooq.generated.Tables.FURSUITS;
 import static net.furizon.jooq.generated.Tables.MEDIA;
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_CARDS;
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
@@ -36,6 +46,7 @@ import static net.furizon.jooq.generated.Tables.USER_HAS_ROLE;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqUserFinder implements UserFinder {
     @NotNull private final SqlQuery sqlQuery;
 
@@ -49,22 +60,89 @@ public class JooqUserFinder implements UserFinder {
             .mapOrNull(JooqUserMapper::map);
     }
 
-    @NotNull
+
+
     @Override
-    public List<UserDisplayData> getDisplayUserByIds(Set<Long> ids, @NotNull Event event) {
+    public @NotNull List<UserDisplayData> getDisplayUserByMembershipDbId(Set<Long> ids, @NotNull Event event) {
         return sqlQuery.fetch(
             selectJoinDisplayUser(event.getId())
-            .where(USERS.USER_ID.in(ids))
+            .innerJoin(MEMBERSHIP_CARDS)
+            .on(
+                MEMBERSHIP_CARDS.USER_ID.eq(USERS.USER_ID)
+                .and(MEMBERSHIP_CARDS.CARD_DB_ID.in(ids))
+            )
+        ).stream().map(JooqUserDisplayMapper::map).toList();
+    }
+
+    @Override
+    public @NotNull List<UserDisplayData> getDisplayUserByMembershipNo(Set<String> numbers, @NotNull Event event) {
+        //Shitty hack until this PR gets approved https://github.com/jOOQ/jOOQ/issues/5871
+        Condition cond = numbers.stream().reduce((Condition) PostgresDSL.falseCondition(), (c, n) -> {
+            Pair<Short, Integer> p = MembershipCard.fromNumber(n);
+            return c.or(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(p.getLeft()).and(MEMBERSHIP_CARDS.ID_IN_YEAR.eq(p.getRight())));
+        }, Condition::or);
+        return sqlQuery.fetch(
+            selectJoinDisplayUser(event.getId())
+            .innerJoin(MEMBERSHIP_CARDS)
+            .on(MEMBERSHIP_CARDS.USER_ID.eq(USERS.USER_ID))
+            .where(cond)
         ).stream().map(JooqUserDisplayMapper::map).toList();
     }
 
     @Nullable
     @Override
-    public UserDisplayData getDisplayUser(long userId, @NotNull Event event) {
-        return sqlQuery.fetchFirst(
+    public UserDisplayData getDisplayUser(long userId, @Nullable Event event) {
+        if (event == null) {
+            return sqlQuery.fetchFirst(
+                selectJoinDisplayUser()
+                .where(USERS.USER_ID.eq(userId))
+            ).mapOrNull(r -> JooqUserDisplayMapper.map(r, false, null));
+        } else {
+            return sqlQuery.fetchFirst(
+                selectJoinDisplayUser(event.getId())
+                .where(USERS.USER_ID.eq(userId))
+            ).mapOrNull(JooqUserDisplayMapper::map);
+        }
+    }
+    @NotNull
+    @Override
+    public Map<Long, UserDisplayData> getDisplayUserByIds(Collection<Long> ids, @NotNull Event event) {
+        return sqlQuery.fetch(
             selectJoinDisplayUser(event.getId())
-            .where(USERS.USER_ID.eq(userId))
-        ).mapOrNull(JooqUserDisplayMapper::map);
+            .where(USERS.USER_ID.in(ids))
+        ).stream().collect(Collectors.toMap(r -> r.getValue(USERS.USER_ID), JooqUserDisplayMapper::map));
+    }
+
+    @Override
+    public @NotNull List<UserDisplayData> getDisplayUserByFursuitIds(Set<Long> ids, @NotNull Event event,
+                                                                     boolean hideOwners) {
+        var q = selectJoinDisplayUser(event.getId())
+                .innerJoin(FURSUITS)
+                .on(
+                    FURSUITS.USER_ID.eq(USERS.USER_ID)
+                    .and(FURSUITS.FURSUIT_ID.in(ids))
+                );
+        SelectConnectByStep<?> x = q;
+        if (hideOwners) {
+            x = q.where(FURSUITS.SHOW_OWNER.eq(PostgresDSL.trueCondition()));
+        }
+        return sqlQuery.fetch(x).stream().map(JooqUserDisplayMapper::map).toList();
+    }
+
+    @Override
+    public @NotNull List<UserDisplayData> getDisplayUserByOrderCode(Set<String> codes, @NotNull Event event) {
+        return sqlQuery.fetch(
+            selectJoinDisplayUser(event.getId())
+            .where(ORDERS.ORDER_CODE.in(codes))
+        ).stream().map(JooqUserDisplayMapper::map).toList();
+    }
+
+    @Override
+    public @NotNull List<UserDisplayData> getDisplayUserByOrderSerial(Set<Long> serials, @NotNull Event event) {
+        return sqlQuery.fetch(
+            selectJoinDisplayUser(event.getId())
+            .where(ORDERS.ORDER_SERIAL_IN_EVENT.in(serials))
+        ).stream().map(JooqUserDisplayMapper::map).toList();
     }
 
     @Nullable
@@ -144,26 +222,33 @@ public class JooqUserFinder implements UserFinder {
         Condition condition = PostgresDSL.trueCondition();
         boolean leftJoinOrders = false;
         boolean joinMembershipCards = false;
-        boolean joinBanStatus = false;
+        boolean joinAuthentication = false;
         boolean joinOrders = false;
 
         var searchFursonaQuerySelect = selectUser();
         Condition searchFursonaQueryCondition;
         if (isAdminSearch) {
             String[] sp = inputQuery.split("\\s+");
-            String s = String.join("%", sp);
+            final String s = String.join("%", sp);
             searchFursonaQueryCondition = PostgresDSL.concat(
                 PostgresDSL.concat(MEMBERSHIP_INFO.INFO_FIRST_NAME, " "),
                 PostgresDSL.concat(MEMBERSHIP_INFO.INFO_LAST_NAME, " "),
                 MEMBERSHIP_INFO.INFO_FIRST_NAME //First name repeated two times so both A B and B A return results
             ).likeIgnoreCase("%" + s + "%");
             //for (String ss : sp) {
+            final String likeQuery = "%" + inputQuery + "%";
             searchFursonaQueryCondition = searchFursonaQueryCondition
-                                          .or(USERS.USER_FURSONA_NAME.likeIgnoreCase("%" + inputQuery + "%"));
+                    .or(USERS.USER_FURSONA_NAME.likeIgnoreCase(likeQuery))
+                    .or(AUTHENTICATIONS.AUTHENTICATION_EMAIL.likeIgnoreCase(likeQuery))
+                    .or(MEMBERSHIP_INFO.INFO_ID_NUMBER.likeIgnoreCase(likeQuery))
+                    .or(MEMBERSHIP_INFO.INFO_FISCAL_CODE.likeIgnoreCase(likeQuery));
             //}
             searchFursonaQuerySelect = searchFursonaQuerySelect
                     .innerJoin(MEMBERSHIP_INFO)
-                    .on(USERS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID));
+                    .on(USERS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID))
+                    .innerJoin(AUTHENTICATIONS)
+                    .on(USERS.USER_ID.eq(AUTHENTICATIONS.USER_ID));
+
         } else {
             searchFursonaQueryCondition =
                 USERS.USER_FURSONA_NAME.likeIgnoreCase("%" + inputQuery + "%")
@@ -196,10 +281,12 @@ public class JooqUserFinder implements UserFinder {
                         .and(ORDERS.EVENT_ID.eq(event.getId()))
                     )
                 )
-                .and(
-                    ORDERS.ORDER_ROOM_CAPACITY.isNull()
-                    .or(ORDERS.ORDER_ROOM_CAPACITY.lessOrEqual((short) 0))
-                )
+            //The following is commented out because we actually want
+            // people with bought rooms but not in a room to be serchable
+            //.and(
+            //    ORDERS.ORDER_ROOM_CAPACITY.isNull()
+            //    .or(ORDERS.ORDER_ROOM_CAPACITY.lessOrEqual((short) 0))
+            //)
             );
         }
 
@@ -226,7 +313,7 @@ public class JooqUserFinder implements UserFinder {
         }
 
         if (filterBanStatus != null) {
-            joinBanStatus = true;
+            joinAuthentication = true;
             condition = condition.and(
                 AUTHENTICATIONS.AUTHENTICATION_DISABLED.eq(filterBanStatus)
             );
@@ -250,6 +337,7 @@ public class JooqUserFinder implements UserFinder {
             PostgresDSL.selectDistinct(
                 searchFursonaQuery.field(USERS.USER_ID),
                 searchFursonaQuery.field(USERS.USER_FURSONA_NAME),
+                MEDIA.MEDIA_STORE_METHOD,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID
@@ -258,7 +346,7 @@ public class JooqUserFinder implements UserFinder {
             .leftJoin(MEDIA)
             .on(searchFursonaQuery.field(USERS.MEDIA_ID_PROPIC).eq(MEDIA.MEDIA_ID));
 
-        if (joinBanStatus) {
+        if (joinAuthentication) {
             query = query
                 .innerJoin(AUTHENTICATIONS)
                 .on(searchFursonaQuery.field(USERS.USER_ID).eq(AUTHENTICATIONS.USER_ID));
@@ -298,6 +386,51 @@ public class JooqUserFinder implements UserFinder {
         ).stream().map(JooqSearchUserMapper::map).toList();
     }
 
+    @Override
+    public List<Long> getUsersAttendingEvent(@NotNull Event event) {
+        return sqlQuery.fetch(
+            PostgresDSL.selectDistinct(ORDERS.USER_ID)
+            .from(ORDERS)
+            .where(
+                ORDERS.EVENT_ID.eq(event.getId())
+                .and(ORDERS.ORDER_STATUS.eq((short) OrderStatus.PAID.ordinal()))
+            )
+        ).stream().map(r -> r.getValue(ORDERS.USER_ID)).toList();
+    }
+
+    @Override
+    public List<ShirtExportRow> exportShirts(long eventId) {
+        return sqlQuery.fetch(
+            PostgresDSL.select(
+                ORDERS.ORDER_CODE,
+                ORDERS.ORDER_SERIAL_IN_EVENT,
+                ORDERS.ORDER_SPONSORSHIP_TYPE,
+                MEMBERSHIP_INFO.INFO_FIRST_NAME,
+                MEMBERSHIP_INFO.INFO_LAST_NAME,
+                MEMBERSHIP_INFO.INFO_SHIRT_SIZE,
+                MEMBERSHIP_INFO.USER_ID,
+                AUTHENTICATIONS.AUTHENTICATION_EMAIL
+            )
+            .from(ORDERS)
+            .innerJoin(MEMBERSHIP_INFO)
+            .on(
+                ORDERS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID)
+                .and(ORDERS.EVENT_ID.eq(eventId))
+            )
+            .innerJoin(AUTHENTICATIONS)
+            .on(AUTHENTICATIONS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID))
+        ).stream().map(ShirtExportRowMapper::map).toList();
+    }
+
+    @Override
+    public @Nullable String getEmailFromUserId(long userId) {
+        return sqlQuery.fetchFirst(
+            PostgresDSL.select(AUTHENTICATIONS.AUTHENTICATION_EMAIL)
+            .from(AUTHENTICATIONS)
+            .where(AUTHENTICATIONS.USER_ID.eq(userId))
+        ).mapOrNull(r -> r.getValue(AUTHENTICATIONS.AUTHENTICATION_EMAIL));
+    }
+
     private SelectJoinStep<?> selectUser() {
         return PostgresDSL
             .select(
@@ -322,6 +455,22 @@ public class JooqUserFinder implements UserFinder {
                 .and(ORDERS.EVENT_ID.eq(eventId))
             );
     }
+    @Override
+    public SelectJoinStep<?> selectJoinDisplayUser() {
+        return PostgresDSL.select(
+                    USERS.USER_ID,
+                    USERS.USER_FURSONA_NAME,
+                    USERS.USER_LOCALE,
+                    USERS.USER_LANGUAGE,
+                    MEDIA.MEDIA_STORE_METHOD,
+                    MEDIA.MEDIA_PATH,
+                    MEDIA.MEDIA_TYPE,
+                    MEDIA.MEDIA_ID
+            )
+            .from(USERS)
+            .leftJoin(MEDIA)
+            .on(USERS.MEDIA_ID_PROPIC.eq(MEDIA.MEDIA_ID));
+    }
 
     @Override
     public SelectJoinStep<?> selectDisplayUser() {
@@ -330,6 +479,7 @@ public class JooqUserFinder implements UserFinder {
                 USERS.USER_FURSONA_NAME,
                 USERS.USER_LOCALE,
                 USERS.USER_LANGUAGE,
+                MEDIA.MEDIA_STORE_METHOD,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,

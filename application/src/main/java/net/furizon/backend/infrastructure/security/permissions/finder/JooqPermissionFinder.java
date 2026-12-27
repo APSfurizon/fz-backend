@@ -1,8 +1,9 @@
 package net.furizon.backend.infrastructure.security.permissions.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
-import net.furizon.backend.feature.roles.dto.ListedRoleResponse;
-import net.furizon.backend.feature.roles.dto.UserHasRoleResponse;
+import net.furizon.backend.feature.roles.dto.responses.ListedRoleResponse;
+import net.furizon.backend.feature.roles.dto.responses.UserHasRoleResponse;
 import net.furizon.backend.feature.roles.mapper.ListedRoleMapper;
 import net.furizon.backend.feature.roles.mapper.UserHasRoleMapper;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
@@ -22,9 +23,11 @@ import org.jooq.SelectJoinStep;
 import org.jooq.Table;
 import org.jooq.impl.SQLDataType;
 import org.jooq.util.postgres.PostgresDSL;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -37,6 +40,7 @@ import static net.furizon.jooq.generated.Tables.USER_HAS_ROLE;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqPermissionFinder implements PermissionFinder {
     @NotNull
     private final SqlQuery sqlQuery;
@@ -138,6 +142,7 @@ public class JooqPermissionFinder implements PermissionFinder {
                 USERS.USER_LOCALE,
                 USERS.USER_LANGUAGE,
                 MEDIA.MEDIA_PATH,
+                MEDIA.MEDIA_STORE_METHOD,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
                 USER_HAS_ROLE.TEMP_EVENT_ID
@@ -225,7 +230,67 @@ public class JooqPermissionFinder implements PermissionFinder {
                 .and(USER_HAS_ROLE.USER_ID.eq(userId))
                 .and(PERMISSION.PERMISSION_VALUE.eq(permission.getValue()))
             )
+            .limit(1)
         ).isPresent();
+    }
+
+    @Override
+    public boolean userHasAnyPermission(long userId, @NotNull Collection<Permission> permissions) {
+        var permissionsSet = permissions.stream().map(Permission::getValue).collect(Collectors.toSet());
+        return sqlQuery.fetchFirst(
+            PostgresDSL.select(
+                USER_HAS_ROLE.USER_ID
+            )
+            .from(USER_HAS_ROLE)
+            .innerJoin(PERMISSION)
+            .on(
+                PERMISSION.ROLE_ID.eq(USER_HAS_ROLE.ROLE_ID)
+                .and(USER_HAS_ROLE.USER_ID.eq(userId))
+                .and(PERMISSION.PERMISSION_VALUE.in(permissionsSet))
+            )
+            .limit(1)
+        ).isPresent();
+    }
+
+    @Override
+    public boolean userHasAnyPermission(long userId, @NonNull @NotNull Permission... permissions) {
+        return userHasAnyPermission(userId, List.of(permissions));
+    }
+
+    @Override
+    public boolean userHasAllPermissions(long userId, @NotNull Collection<Permission> permissions) {
+        var permissionsSet = permissions.stream().map(Permission::getValue).collect(Collectors.toSet());
+        return sqlQuery.fetchFirst(
+            PostgresDSL.select(USER_HAS_ROLE.USER_ID)
+            .from(USER_HAS_ROLE)
+            .innerJoin(PERMISSION)
+            .on(
+                PERMISSION.ROLE_ID.eq(USER_HAS_ROLE.ROLE_ID)
+                .and(USER_HAS_ROLE.USER_ID.eq(userId))
+                .and(PERMISSION.PERMISSION_VALUE.in(permissionsSet))
+            )
+            .groupBy(USER_HAS_ROLE.USER_ID)
+            .having(PostgresDSL.countDistinct(PERMISSION.PERMISSION_VALUE).eq(permissionsSet.size()))
+            .limit(1)
+        ).isPresent();
+    }
+
+    @Override
+    public boolean userHasAllPermissions(long userId, @NonNull @NotNull Permission... permissions) {
+        return userHasAllPermissions(userId, List.of(permissions));
+    }
+
+    @Override
+    public @NotNull List<Role> searchRolesByName(@NotNull String name) {
+        final String likeQuery = "%" + name + "%";
+        return sqlQuery.fetch(
+            selectRole()
+            .where(
+                ROLES.INTERNAL_NAME.likeIgnoreCase(likeQuery)
+                .or(ROLES.DISPLAY_NAME.likeIgnoreCase(likeQuery))
+            )
+            .orderBy(ROLES.INTERNAL_NAME)
+        ).stream().map(JooqRoleMapper::map).toList();
     }
 
     @Override

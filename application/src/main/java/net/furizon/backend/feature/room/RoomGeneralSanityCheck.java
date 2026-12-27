@@ -13,6 +13,7 @@ import net.furizon.backend.feature.user.finder.UserFinder;
 import net.furizon.backend.infrastructure.configuration.FrontendConfig;
 import net.furizon.backend.infrastructure.email.MailVarPair;
 import net.furizon.backend.infrastructure.email.model.MailRequest;
+import net.furizon.backend.infrastructure.localization.TranslationService;
 import net.furizon.backend.infrastructure.localization.model.TranslatableValue;
 import net.furizon.backend.infrastructure.pretix.model.OrderStatus;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
@@ -35,6 +36,7 @@ import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_OWNER_H
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_OWNER_IN_TOO_MANY_ROOMS;
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_OWNER_NOT_IN_ROOM;
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_OWNER_ORDER_INVALID_STATUS;
+import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_ROOM_GUESTS_MISMATCH;
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_TOO_MANY_MEMBERS;
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_USER_HAS_DAILY_TICKET;
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.SC_USER_HAS_NO_ORDER;
@@ -53,6 +55,7 @@ public class RoomGeneralSanityCheck {
     @NotNull private final UserFinder userFinder;
     @NotNull private final RoomFinder roomFinder;
     @NotNull private final FrontendConfig frontendConfig;
+    @NotNull private final TranslationService translationService;
 
     private void sanityCheckLogAndStoreErrors(@Nullable List<String> logbook, String message, Object... args) {
         log.error(message, args);
@@ -81,14 +84,14 @@ public class RoomGeneralSanityCheck {
                         TEMPLATE_SANITY_CHECK_KICK_OWNER,
                         MailVarPair.of(OTHER_FURSONA_NAME, fursonaName),
                         MailVarPair.of(ROOM_NAME, roomName),
-                        MailVarPair.of(SANITY_CHECK_REASON, reason)
+                        MailVarPair.of(SANITY_CHECK_REASON, reason.localizeError(translationService))
                 ).subject("mail.sanity_check_kick_owner.title"),
                 new MailRequest(
                         userId,
                         userFinder,
                         TEMPLATE_SANITY_CHECK_KICK_USER,
                         MailVarPair.of(ROOM_NAME, roomName),
-                        MailVarPair.of(SANITY_CHECK_REASON, reason)
+                        MailVarPair.of(SANITY_CHECK_REASON, reason.localizeError(translationService))
                 ).subject("mail.sanity_check_kick_user.title")
         );
     }
@@ -182,6 +185,18 @@ public class RoomGeneralSanityCheck {
                 sanityCheckLogAndStoreErrors(detectedErrors, "[ROOM SANITY CHECKS] "
                         + "Room {} has too many members ({} > {}). Deleting the room", roomId, guestNo, capacity);
                 mails.addAll(prepareSanityCheckMailRoomDeleted(roomId, roomName, SC_TOO_MANY_MEMBERS));
+                roomLogic.deleteRoom(roomId);
+                return;
+            }
+
+            int confirmedGuestsNo = roomFinder.getRoomGuestsFromRoomId(roomId, true).size();
+            if (confirmedGuestsNo != guestNo) {
+                //delete room, number of confirmed guests object mismatch the getRoomGuestResponseFromRoomId size!
+                sanityCheckLogAndStoreErrors(detectedErrors, "[ROOM SANITY CHECKS] "
+                        + "Room {} number of confirmed guests objects ({}) mismatches "
+                        + "the getRoomGuestResponseFromRoomId's size ({}). Deleting the room",
+                        roomId, confirmedGuestsNo, guestNo);
+                mails.addAll(prepareSanityCheckMailRoomDeleted(roomId, roomName, SC_ROOM_GUESTS_MISMATCH));
                 roomLogic.deleteRoom(roomId);
                 return;
             }

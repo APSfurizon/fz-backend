@@ -14,7 +14,6 @@ import net.furizon.backend.feature.room.logic.RoomLogic;
 import net.furizon.backend.feature.user.dto.UserDisplayData;
 import net.furizon.backend.feature.user.dto.UserDisplayDataWithExtraDays;
 import net.furizon.backend.infrastructure.localization.TranslationService;
-import net.furizon.backend.infrastructure.pretix.PretixConfig;
 import net.furizon.backend.infrastructure.pretix.model.CacheItemTypes;
 import net.furizon.backend.infrastructure.pretix.model.ExtraDays;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
@@ -24,6 +23,7 @@ import net.furizon.backend.infrastructure.usecase.UseCase;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -40,7 +40,6 @@ import java.util.TreeMap;
 @RequiredArgsConstructor
 public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input, NoseCountResponse> {
     @NotNull private final CountsFinder countsFinder;
-    @NotNull private final PretixConfig pretixConfig;
     @NotNull private final RoomConfig roomConfig;
     private final RoomLogic roomLogic;
     @NotNull private final TranslationService translationService;
@@ -48,14 +47,18 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
     @Override
     public @NotNull NoseCountResponse executor(@NotNull LoadNoseCountUseCase.Input input) {
         if (input.event == null) {
-            throw new ApiException(translationService.error("common.event_not_found"),
-                GeneralResponseCodes.EVENT_NOT_FOUND);
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    translationService.error("common.event_not_found"),
+                    GeneralResponseCodes.EVENT_NOT_FOUND
+            );
         }
         long eventId = input.event.getId();
         PretixInformation pretix = input.pretixInformation;
-        OffsetDateTime from = input.event.getDateFromExcludeEarly(pretixConfig.getEvent().isIncludeEarlyInDailyCount());
+        OffsetDateTime from = input.event.getCorrectDateFrom();
 
-        Long noRoomItemId = (Long) pretix.getIdsForItemType(CacheItemTypes.NO_ROOM_ITEM, eventId).toArray()[0];
+        var noRoomItems = pretix.getIdsForItemType(CacheItemTypes.NO_ROOM_ITEM, eventId).toArray();
+        Long noRoomItemId = noRoomItems.length > 0 ? (Long) noRoomItems[0] : null;
 
         Map<LocalDate, List<UserDisplayData>> dailys = new TreeMap<>();
         List<UserDisplayDataWithExtraDays> roomless = new ArrayList<>();
@@ -76,7 +79,7 @@ public class LoadNoseCountUseCase implements UseCase<LoadNoseCountUseCase.Input,
             }
 
             //Roomless furs
-            if (obj.getRoomId() == null || noRoomItemId.equals(obj.getRoomPretixItemId())) {
+            if (obj.getRoomId() == null || (noRoomItemId != null && noRoomItemId.equals(obj.getRoomPretixItemId()))) {
                 roomless.add(new UserDisplayDataWithExtraDays(getUserDisplayData(obj), obj.getExtraDays()));
                 continue;
             }

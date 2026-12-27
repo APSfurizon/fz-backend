@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.fursuits.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.fursuits.dto.FursuitData;
 import net.furizon.backend.feature.fursuits.mapper.JooqFursuitDataMapper;
@@ -27,9 +28,25 @@ import static net.furizon.jooq.generated.Tables.USERS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqFursuitFinder implements FursuitFinder {
     @NotNull private final SqlQuery sqlQuery;
 
+    @Override
+    public @NotNull List<FursuitData> getFursuitsOfUserBroughtToEvent(long userId, @NotNull Event event) {
+        return sqlQuery.fetch(
+            selectDisplayFursuit(event, null) //null on purpose, WE want to join fursuit orders manually
+            .innerJoin(FURSUITS_ORDERS)
+            .on(FURSUITS_ORDERS.FURSUIT_ID.eq(FURSUITS.FURSUIT_ID))
+            .innerJoin(ORDERS)
+            .on(ORDERS.ID.eq(FURSUITS_ORDERS.ORDER_ID))
+            .where(
+                FURSUITS.USER_ID.eq(userId)
+                .and(ORDERS.EVENT_ID.eq(event.getId()))
+            )
+            .orderBy(FURSUITS.FURSUIT_ID)
+        ).stream().map(r -> JooqFursuitDataMapper.map(r, true, true)).toList();
+    }
     @Override
     public @NotNull List<FursuitData> getFursuitsOfUser(long userId, @Nullable Event event) {
         return sqlQuery.fetch(
@@ -148,6 +165,7 @@ public class JooqFursuitFinder implements FursuitFinder {
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_PATH,
+                MEDIA.MEDIA_STORE_METHOD,
                 FURSUITS.FURSUIT_ID,
                 FURSUITS.FURSUIT_NAME,
                 FURSUITS.FURSUIT_SPECIES,
@@ -158,6 +176,7 @@ public class JooqFursuitFinder implements FursuitFinder {
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_PATH,
+                MEDIA.MEDIA_STORE_METHOD,
                 FURSUITS.FURSUIT_ID,
                 FURSUITS.FURSUIT_NAME,
                 FURSUITS.FURSUIT_SPECIES,

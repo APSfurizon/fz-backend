@@ -67,7 +67,9 @@ public class HotelExportRowMapper {
                 .extraDays(extraDays == null ? ExtraDays.NONE : extraDays)
                 .board(board == null ? Board.NONE : board)
                 .requiresAttention(record.get(ORDERS.ORDER_REQUIRES_ATTENTION))
-                .comment(record.get(ORDERS.ORDER_INTERNAL_COMMENT))
+                .internalComment(record.get(ORDERS.ORDER_INTERNAL_COMMENT))
+                .customerNotes(record.get(ORDERS.ORDER_CUSTOMER_NOTES))
+                .checkinText(record.get(ORDERS.ORDER_CHECKIN_TEXT))
             .build();
     }
 
@@ -98,7 +100,8 @@ public class HotelExportRowMapper {
                 .phone(
                         record.get(MEMBERSHIP_INFO.INFO_PHONE_PREFIX) + " "
                                 + record.get(MEMBERSHIP_INFO.INFO_PHONE)
-                ).idType(record.get(MEMBERSHIP_INFO.INFO_ID_TYPE).getLiteral())
+                )
+                .idType(record.get(MEMBERSHIP_INFO.INFO_ID_TYPE).getLiteral())
                 .idNumber(record.get(MEMBERSHIP_INFO.INFO_ID_NUMBER))
                 .idIssuer(record.get(MEMBERSHIP_INFO.INFO_ID_ISSUER))
                 .idExpiry(record.get(MEMBERSHIP_INFO.INFO_ID_EXPIRY).atStartOfDay().atOffset(ZoneOffset.UTC))
@@ -107,8 +110,11 @@ public class HotelExportRowMapper {
                 .orderCode(record.get(ORDERS.ORDER_CODE))
                 .roomOwnerOrderCode("")
                 .extraDays(ExtraDays.NONE)
+                .board(Board.NONE)
                 .requiresAttention(record.get(ORDERS.ORDER_REQUIRES_ATTENTION))
-                .comment(record.get(ORDERS.ORDER_INTERNAL_COMMENT))
+                .internalComment(record.get(ORDERS.ORDER_INTERNAL_COMMENT))
+                .customerNotes(record.get(ORDERS.ORDER_CUSTOMER_NOTES))
+                .checkinText(record.get(ORDERS.ORDER_CHECKIN_TEXT))
                 .build();
     }
 }

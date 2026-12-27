@@ -5,12 +5,13 @@ ENV APP_HOME=/app
 
 COPY application-*.jar $APP_HOME/application.jar
 COPY prodkeys/*-key-autocart.rsa $APP_HOME/
+COPY gadget-permissions.json $APP_HOME/
 COPY hotel-names.json $APP_HOME/
 COPY templates/ $APP_HOME/templates/
 COPY libs/ $APP_HOME/libs/
 
 
-RUN apk --no-cache -s upgrade && apk --no-cache upgrade && apk add musl-locales && apk add lang
+RUN apk --no-cache -s upgrade && apk --no-cache upgrade && apk add musl-locales lang tzdata
 
 WORKDIR $APP_HOME
 

@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.nosecount.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.fursuits.dto.FursuitDisplayData;
 import net.furizon.backend.feature.fursuits.mapper.JooqFursuitDisplayMapper;
@@ -29,6 +30,7 @@ import static net.furizon.jooq.generated.Tables.USER_HAS_ROLE;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqCountFinder implements CountsFinder {
     @NotNull private final SqlQuery sqlQuery;
 
@@ -44,7 +46,8 @@ public class JooqCountFinder implements CountsFinder {
                 ORDERS.ORDER_SPONSORSHIP_TYPE,
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_PATH,
-                MEDIA.MEDIA_TYPE
+                MEDIA.MEDIA_TYPE,
+                MEDIA.MEDIA_STORE_METHOD
             )
             .from(FURSUITS)
             .innerJoin(USERS)
@@ -79,6 +82,7 @@ public class JooqCountFinder implements CountsFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_SPONSORSHIP_TYPE
             )
             .from(USERS)
@@ -108,6 +112,7 @@ public class JooqCountFinder implements CountsFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_SPONSORSHIP_TYPE,
 
                 ORDERS.ORDER_DAILY_DAYS,
@@ -162,6 +167,7 @@ public class JooqCountFinder implements CountsFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
+                MEDIA.MEDIA_STORE_METHOD,
                 ROLES.ROLE_ID,
                 ROLES.DISPLAY_NAME,
                 ROLES.INTERNAL_NAME

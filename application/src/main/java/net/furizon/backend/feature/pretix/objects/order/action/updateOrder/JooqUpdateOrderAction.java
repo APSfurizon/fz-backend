@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.pretix.objects.order.action.updateOrder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.pretix.objects.order.Order;
@@ -19,6 +20,7 @@ import static net.furizon.jooq.generated.Tables.ORDERS;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqUpdateOrderAction implements UpdateOrderAction {
     @NotNull private final SqlCommand command;
 
@@ -71,6 +73,8 @@ public class JooqUpdateOrderAction implements UpdateOrderAction {
                 .set(ORDERS.ORDER_REQUIRES_ATTENTION, order.isRequireAttention())
                 .set(ORDERS.ORDER_CHECKIN_TEXT, order.getCheckinText())
                 .set(ORDERS.ORDER_INTERNAL_COMMENT, order.getInternalComment())
+                .set(ORDERS.ORDER_CUSTOMER_NOTES, order.getUserComment())
+                .set(ORDERS.ORDER_INCLUDED_GADGETS, serializer.serializeAsJson(order.getGadgets()))
                 .set(ORDERS.USER_ID, userId)
                 .set(ORDERS.EVENT_ID, order.getOrderEvent().getId())
                 .set(ORDERS.ORDER_ANSWERS_JSON, serializer.serializeAsJson(order.getAllAnswers(pretixInformation)))

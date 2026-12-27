@@ -1,5 +1,7 @@
 package net.furizon.backend.feature.membership.finder;
 
+import net.furizon.backend.feature.pretix.objects.event.Event;
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
 import net.furizon.backend.feature.membership.mapper.MembershipInfoMapper;
@@ -12,15 +14,34 @@ import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
+import static net.furizon.jooq.generated.Tables.ORDERS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqPersonalInfoFinder implements PersonalInfoFinder {
     private final SqlQuery sqlQuery;
+
+    @Override
+    public @NotNull Map<Long, Pair<String, String>> getFullNameByUserIds(@NotNull Collection<Long> userIds) {
+        return sqlQuery.fetch(
+            PostgresDSL.select(
+                MEMBERSHIP_INFO.INFO_FIRST_NAME,
+                MEMBERSHIP_INFO.INFO_LAST_NAME,
+                MEMBERSHIP_INFO.USER_ID
+            )
+            .from(MEMBERSHIP_INFO)
+            .where(MEMBERSHIP_INFO.USER_ID.in(userIds))
+        ).stream().collect(Collectors.toMap(
+            r -> r.get(MEMBERSHIP_INFO.USER_ID),
+            r -> Pair.of(r.get(MEMBERSHIP_INFO.INFO_FIRST_NAME), r.get(MEMBERSHIP_INFO.INFO_LAST_NAME))
+        ));
+    }
 
     @Override
     public @Nullable PersonalUserInformation findByUserId(long userId) {
@@ -39,6 +60,7 @@ public class JooqPersonalInfoFinder implements PersonalInfoFinder {
                             MEMBERSHIP_INFO.INFO_BIRTH_REGION,
                             MEMBERSHIP_INFO.INFO_BIRTH_COUNTRY,
                             MEMBERSHIP_INFO.INFO_BIRTHDAY,
+                            MEMBERSHIP_INFO.INFO_CITIZENSHIP,
                             MEMBERSHIP_INFO.INFO_ADDRESS,
                             MEMBERSHIP_INFO.INFO_ZIP,
                             MEMBERSHIP_INFO.INFO_CITY,
@@ -67,16 +89,31 @@ public class JooqPersonalInfoFinder implements PersonalInfoFinder {
 
     @Override
     public @NotNull Map<Long, LocalDate> findAllUserIdsByExpiredId() {
+        return findAllUserIdsByExpiredId(null);
+    }
+
+    @Override
+    public @NotNull Map<Long, LocalDate> findAllUserIdsByExpiredId(@Nullable Event attendingEvent) {
+        var q = PostgresDSL.select(
+                MEMBERSHIP_INFO.USER_ID,
+                MEMBERSHIP_INFO.INFO_ID_EXPIRY
+            ).from(MEMBERSHIP_INFO);
+
+        if (attendingEvent != null) {
+            q = q
+                .innerJoin(ORDERS)
+                .on(
+                    MEMBERSHIP_INFO.USER_ID.eq(ORDERS.USER_ID)
+                    .and(ORDERS.EVENT_ID.eq(attendingEvent.getId()))
+                );
+        }
+
         return sqlQuery.fetch(
-            PostgresDSL
-                .select(
-                    MEMBERSHIP_INFO.USER_ID
-                ).from(MEMBERSHIP_INFO)
-                .where(MEMBERSHIP_INFO.INFO_ID_EXPIRY.lessThan(LocalDate.now()))
+            q.where(MEMBERSHIP_INFO.INFO_ID_EXPIRY.lessThan(LocalDate.now()))
         ).stream()
         .map(r -> Pair.of(
-                r.get(MEMBERSHIP_INFO.USER_ID),
-                r.get(MEMBERSHIP_INFO.INFO_ID_EXPIRY))
+            r.get(MEMBERSHIP_INFO.USER_ID),
+            r.get(MEMBERSHIP_INFO.INFO_ID_EXPIRY))
         ).collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
     }
 }

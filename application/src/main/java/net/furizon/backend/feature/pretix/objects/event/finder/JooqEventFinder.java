@@ -1,5 +1,6 @@
 package net.furizon.backend.feature.pretix.objects.event.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.feature.pretix.objects.event.mapper.JooqEventMapper;
@@ -13,20 +14,22 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 import static net.furizon.jooq.generated.Tables.EVENTS;
+import static net.furizon.jooq.generated.Tables.ORDERS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqEventFinder implements EventFinder {
     private final SqlQuery query;
-
-    private final JooqEventMapper mapper;
+    @NotNull
+    private final JooqEventMapper eventMapper;
 
     @Override
     public @Nullable Event findEventBySlug(@NotNull String slug) {
         return query.fetchFirst(
             selectEvent()
             .where(EVENTS.EVENT_SLUG.eq(slug))
-        ).mapOrNull(mapper::map);
+        ).mapOrNull(eventMapper::mapInternal);
     }
 
     @Override
@@ -34,12 +37,32 @@ public class JooqEventFinder implements EventFinder {
         return query.fetchFirst(
             selectEvent()
             .where(EVENTS.ID.eq(id))
-        ).mapOrNull(mapper::map);
+        ).mapOrNull(eventMapper::mapInternal);
+    }
+
+    @Override
+    public @NotNull List<Event> getAttendedEvents(long userId) {
+        return query.fetch(
+            selectEvent()
+            .innerJoin(ORDERS)
+            .on(
+                ORDERS.EVENT_ID.eq(EVENTS.ID)
+                .and(ORDERS.USER_ID.eq(userId))
+            )
+        ).stream().map(eventMapper::mapInternal).toList();
     }
 
     @Override
     public @NotNull List<Event> getAllEvents() {
-        return query.fetch(selectEvent()).stream().map(mapper::map).toList();
+        return query.fetch(selectEvent()).stream().map(eventMapper::mapInternal).toList();
+    }
+
+    @Override
+    public @NotNull List<Event> getEventsWithAttendees() {
+        return query.fetch(
+            selectEvent()
+            .where(EVENTS.ID.in(PostgresDSL.selectDistinct(ORDERS.EVENT_ID)))
+        ).stream().map(eventMapper::mapInternal).toList();
     }
 
     private @NotNull SelectJoinStep<?> selectEvent() {
@@ -53,7 +76,9 @@ public class JooqEventFinder implements EventFinder {
                 EVENTS.EVENT_NAMES_JSON,
                 EVENTS.EVENT_IS_LIVE,
                 EVENTS.EVENT_TEST_MODE_ENABLED,
-                EVENTS.EVENT_IS_PUBLIC
+                EVENTS.EVENT_IS_PUBLIC,
+                EVENTS.EVENT_GEO_LAT,
+                EVENTS.EVENT_GEO_LON
             )
             .from(EVENTS);
     }

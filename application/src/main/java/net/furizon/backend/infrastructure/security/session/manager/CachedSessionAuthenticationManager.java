@@ -3,6 +3,7 @@ package net.furizon.backend.infrastructure.security.session.manager;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.f4b6a3.uuid.UuidCreator;
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.authentication.Authentication;
@@ -20,12 +21,12 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.SelectJoinStep;
-import org.jooq.exception.NoDataFoundException;
 import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -42,7 +43,11 @@ import static net.furizon.jooq.generated.Tables.USERS;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@LogCall
 public class CachedSessionAuthenticationManager implements SessionAuthenticationManager {
+    private static final long SESSION_AUTHENTICATION_CACHE = 30L;
+    private static final long SESSION_UPDATE_TIMEOUT = 30L;
+
     @NotNull private final SqlQuery sqlQuery;
     @NotNull private final SqlCommand sqlCommand;
 
@@ -52,15 +57,34 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
 
     @NotNull private final TranslationService translationService;
 
-    private final Cache<UUID, Triple<Session, Authentication, Locale>> sessionAuthenticationPairCache = Caffeine
-            .newBuilder()
-            .expireAfterAccess(30L, TimeUnit.MINUTES)
+    private final Cache<@NotNull UUID, Triple<Session, Authentication, Locale>> sessionAuthenticationPairCache =
+            Caffeine.newBuilder()
+            .expireAfterAccess(SESSION_AUTHENTICATION_CACHE, TimeUnit.MINUTES)
             .build();
 
+
     @Override
-    public boolean updateSession(@NotNull UUID sessionId, @NotNull String clientIp) {
-        final var now = OffsetDateTime.now();
-        final var expireAt = now.plusSeconds(securityConfig.getSession().getExpiration().getSeconds());
+    public int clearExpiredSessions() {
+        int expired = sqlCommand.execute(
+            PostgresDSL.deleteFrom(SESSIONS)
+            .where(SESSIONS.EXPIRES_AT.lessOrEqual(OffsetDateTime.now()))
+        );
+        sessionAuthenticationPairCache.invalidateAll();
+        return expired;
+    }
+
+    @Override
+    public boolean updateSession(@NotNull Session session, @NotNull String clientIp, long userId) {
+        UUID sessionId = session.getId();
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime lastModified = session.getModifiedAt();
+        if (ChronoUnit.MINUTES.between(now, lastModified) < SESSION_UPDATE_TIMEOUT
+                && session.getLastUsedByIpAddress().equals(clientIp)) {
+            log.debug("Skipping session object update for {} (user = {}, ip = {})", sessionId, userId, clientIp);
+            return true;
+        }
+
+        OffsetDateTime expireAt = now.plusSeconds(securityConfig.getSession().getExpiration().getSeconds());
         boolean res = sqlCommand.execute(
             PostgresDSL.update(SESSIONS)
             .set(SESSIONS.LAST_USED_BY_IP_ADDRESS, clientIp)
@@ -152,7 +176,9 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
                 SESSIONS.USER_AGENT,
                 SESSIONS.CREATED_AT,
                 SESSIONS.MODIFIED_AT,
-                SESSIONS.EXPIRES_AT
+                SESSIONS.EXPIRES_AT,
+                SESSIONS.CREATED_BY_IP_ADDRESS,
+                SESSIONS.LAST_USED_BY_IP_ADDRESS
             )
             .from(SESSIONS)
             .where(SESSIONS.USER_ID.eq(userId))
@@ -178,6 +204,8 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
                     SESSIONS.CREATED_AT,
                     SESSIONS.MODIFIED_AT,
                     SESSIONS.EXPIRES_AT,
+                    SESSIONS.CREATED_BY_IP_ADDRESS,
+                    SESSIONS.LAST_USED_BY_IP_ADDRESS,
                     AUTHENTICATIONS.AUTHENTICATION_ID,
                     AUTHENTICATIONS.AUTHENTICATION_EMAIL,
                     AUTHENTICATIONS.AUTHENTICATION_EMAIL_VERIFICATION_CREATION,
@@ -214,25 +242,17 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
 
     @Override
     public @Nullable Authentication findAuthenticationByEmail(@NotNull String email) {
-        try {
-            return sqlQuery.fetchFirst(
-                selectAuthentication()
-                .where(AUTHENTICATIONS.AUTHENTICATION_EMAIL.equalIgnoreCase(email))
-            ).mapOrNull(JooqAuthenticationMapper::map);
-        } catch (NoDataFoundException e) {
-            return null;
-        }
+        return sqlQuery.fetchFirst(
+            selectAuthentication()
+            .where(AUTHENTICATIONS.AUTHENTICATION_EMAIL.equalIgnoreCase(email))
+        ).mapOrNull(JooqAuthenticationMapper::map);
     }
     @Override
     public @Nullable Authentication findAuthenticationByUserId(long userId) {
-        try {
-            return sqlQuery.fetchFirst(
-                selectAuthentication()
-                .where(AUTHENTICATIONS.USER_ID.eq(userId))
-            ).mapOrNull(JooqAuthenticationMapper::map);
-        } catch (NoDataFoundException e) {
-            return null;
-        }
+        return sqlQuery.fetchFirst(
+            selectAuthentication()
+            .where(AUTHENTICATIONS.USER_ID.eq(userId))
+        ).mapOrNull(JooqAuthenticationMapper::map);
     }
     private @NotNull SelectJoinStep<?> selectAuthentication() {
         return PostgresDSL.select(
@@ -324,6 +344,15 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
         clearAllSession(userId);
     }
 
+    @Override
+    public void changeEmail(long userId, @NotNull String mail) {
+        sqlCommand.execute(
+            PostgresDSL.update(AUTHENTICATIONS)
+            .set(AUTHENTICATIONS.AUTHENTICATION_EMAIL, mail)
+            .where(AUTHENTICATIONS.USER_ID.eq(userId))
+        );
+        invalidateCache(userId);
+    }
     @Override
     public void changePassword(long userId, @NotNull String password) {
         String pwEncoded = encoder.encode(securityConfig.getPasswordSalt() + password);

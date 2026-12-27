@@ -11,6 +11,7 @@ import net.furizon.backend.infrastructure.media.dto.MediaData;
 import net.furizon.backend.feature.badge.finder.BadgeFinder;
 import net.furizon.backend.infrastructure.media.ImageCodes;
 import net.furizon.backend.infrastructure.media.action.DeleteMediaFromDiskAction;
+import net.furizon.backend.infrastructure.media.usecase.RemoveDanglingMediaUseCase;
 import net.furizon.backend.infrastructure.security.GeneralChecks;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.security.permissions.finder.PermissionFinder;
@@ -18,6 +19,7 @@ import net.furizon.backend.infrastructure.usecase.UseCase;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -39,6 +41,7 @@ public class DeleteBadgeUseCase implements UseCase<DeleteBadgeUseCase.Input, Boo
     @Override
     public @NotNull Boolean executor(@NotNull Input input) {
         try {
+            RemoveDanglingMediaUseCase.mediaWriteMutexLockException();
             long userId = input.userId;
             boolean isAdmin = permissionFinder.userHasPermission(userId, Permission.CAN_MANAGE_USER_PUBLIC_INFO);
 
@@ -68,11 +71,17 @@ public class DeleteBadgeUseCase implements UseCase<DeleteBadgeUseCase.Input, Boo
             if (media != null) {
                 return deleteMediaFromDiskAction.invoke(media, true);
             } else {
-                throw new ApiException(translationService.error("badge.not_found"), ImageCodes.BADGE_NOT_FOUND);
+                throw new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        translationService.error("badge.not_found"),
+                        ImageCodes.BADGE_NOT_FOUND
+                );
             }
         } catch (IOException e) {
             log.error("Exception while deleting a badge", e);
             return false;
+        } finally {
+            RemoveDanglingMediaUseCase.mediaWriteMutexUnlock();
         }
     }
 

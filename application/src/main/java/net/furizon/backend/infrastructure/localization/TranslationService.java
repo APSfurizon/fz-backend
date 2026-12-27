@@ -1,5 +1,6 @@
 package net.furizon.backend.infrastructure.localization;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.infrastructure.pretix.PretixConfig;
@@ -80,9 +81,16 @@ public class TranslationService {
             throw new IllegalArgumentException("Empty translation map");
         }
 
-        return translationMap.getOrDefault(locale.getISO3Language(), fallback
-                ? translationMap.getOrDefault("en", "?")
-                : "?");
+        return translationMap.getOrDefault(
+                locale.getISO3Language(),
+                translationMap.getOrDefault(
+                        locale.getLanguage(),
+                        translationMap.getOrDefault(
+                                locale.getCountry().toLowerCase(),
+                                fallback ? translationMap.getOrDefault("en", "?") : "?"
+                        )
+                )
+        );
     }
 
     public String getTranslationFromMap(Map<String, String> translationMap, boolean fallback) {
@@ -128,5 +136,14 @@ public class TranslationService {
 
     public interface InnerFunction<T> {
         T run();
+    }
+
+    private static TranslationService INSTANCE;
+    @PostConstruct
+    public void init() {
+        INSTANCE = this;
+    }
+    public static TranslationService getInstance() {
+        return INSTANCE;
     }
 }

@@ -1,6 +1,7 @@
 package net.furizon.backend.feature.room.finder;
 
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.backend.feature.admin.dto.HotelExportRow;
 import net.furizon.backend.feature.admin.dto.JooqRoomNotFullRow;
@@ -51,6 +52,7 @@ import static net.furizon.jooq.generated.Tables.USERS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqRoomFinder implements RoomFinder {
     @NotNull private final SqlQuery query;
 
@@ -92,6 +94,22 @@ public class JooqRoomFinder implements RoomFinder {
     public boolean userOwnsAroom(long userId, long eventId) {
         return query.fetchFirst(selectRoomsOwnedBy(userId, eventId).limit(1)).isPresent();
     }
+
+    @Override
+    public boolean isRoomOwner(long userId, long eventId) {
+        return query.fetchFirst(
+            PostgresDSL.select(ORDERS.ID)
+            .from(ORDERS)
+            .innerJoin(ROOMS)
+            .on(ROOMS.ORDER_ID.eq(ORDERS.ID))
+            .where(
+                ORDERS.EVENT_ID.eq(eventId)
+                .and(ORDERS.USER_ID.eq(userId))
+            )
+            .limit(1)
+        ).isPresent();
+    }
+
     @Override
     public int countRoomsOwnedBy(long userId, long eventId) {
         return query.count(selectRoomsOwnedBy(userId, eventId));
@@ -145,6 +163,7 @@ public class JooqRoomFinder implements RoomFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
+                MEDIA.MEDIA_STORE_METHOD,
                 USERS.USER_ID,
                 USERS.USER_FURSONA_NAME,
                 USERS.USER_LOCALE,
@@ -177,7 +196,7 @@ public class JooqRoomFinder implements RoomFinder {
             .leftJoin(MEDIA)
             .on(USERS.MEDIA_ID_PROPIC.eq(MEDIA.MEDIA_ID))
             .limit(1)
-        ).mapOrNull(k -> JooqRoomInfoMapper.map(k, pretixInformation, roomLogic, userId, event.getId()));
+        ).mapOrNull(k -> JooqRoomInfoMapper.map(k, pretixInformation, roomLogic, event, userId));
     }
 
     @Override
@@ -239,6 +258,7 @@ public class JooqRoomFinder implements RoomFinder {
                 USERS.USER_FURSONA_NAME,
                 USERS.USER_LOCALE,
                 USERS.USER_LANGUAGE,
+                MEDIA.MEDIA_STORE_METHOD,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID
@@ -253,7 +273,7 @@ public class JooqRoomFinder implements RoomFinder {
             .on(ORDERS.USER_ID.eq(USERS.USER_ID))
             .leftJoin(MEDIA)
             .on(USERS.MEDIA_ID_PROPIC.eq(MEDIA.MEDIA_ID))
-            .where(ORDERS.EVENT_ID.eq(event.getId()))
+            .where(ORDERS.EVENT_ID.isNull().or(ORDERS.EVENT_ID.eq(event.getId())))
         ).stream().map(RoomGuestResponseMapper::map).toList();
     }
 
@@ -327,6 +347,7 @@ public class JooqRoomFinder implements RoomFinder {
                 ROOM_GUESTS.USER_ID,
                 ROOM_GUESTS.ROOM_ID,
                 ROOM_GUESTS.CONFIRMED,
+                MEDIA.MEDIA_STORE_METHOD,
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_TYPE,
                 MEDIA.MEDIA_ID,
@@ -361,7 +382,7 @@ public class JooqRoomFinder implements RoomFinder {
             .on(USERS.USER_ID.eq(ORDERS.USER_ID))
             .leftJoin(MEDIA)
             .on(USERS.MEDIA_ID_PROPIC.eq(MEDIA.MEDIA_ID))
-        ).stream().map(k -> RoomInvitationResponseMapper.map(k, pretixService, roomLogic, event.getId())).toList();
+        ).stream().map(k -> RoomInvitationResponseMapper.map(k, pretixService, roomLogic, event)).toList();
     }
 
     @NotNull
@@ -546,7 +567,9 @@ public class JooqRoomFinder implements RoomFinder {
                 ORDERS.ORDER_CODE,
                 roomOwnerOrder.ORDER_CODE,
                 ORDERS.ORDER_REQUIRES_ATTENTION,
-                ORDERS.ORDER_INTERNAL_COMMENT
+                ORDERS.ORDER_INTERNAL_COMMENT,
+                ORDERS.ORDER_CUSTOMER_NOTES,
+                ORDERS.ORDER_CHECKIN_TEXT
             )
             .from(USERS)
             .innerJoin(MEMBERSHIP_INFO)
@@ -605,7 +628,9 @@ public class JooqRoomFinder implements RoomFinder {
                 USERS.USER_FURSONA_NAME,
                 ORDERS.ORDER_CODE,
                 ORDERS.ORDER_REQUIRES_ATTENTION,
-                ORDERS.ORDER_INTERNAL_COMMENT
+                ORDERS.ORDER_INTERNAL_COMMENT,
+                ORDERS.ORDER_CUSTOMER_NOTES,
+                ORDERS.ORDER_CHECKIN_TEXT
             )
             .from(USERS)
             .innerJoin(MEMBERSHIP_INFO)

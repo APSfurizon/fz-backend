@@ -16,21 +16,26 @@ import java.util.TimeZone;
 
 @Configuration
 public class JacksonConfiguration {
+    public static ObjectMapper OBJECT_MAPPER;
+    public static CsvMapper CSV_MAPPER;
+
     @Bean
     @Primary
     ObjectMapper objectMapper() {
-        return JsonMapper.builder()
+        final var mapper = JsonMapper.builder()
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .addModule(new JavaTimeModule())
                 .findAndAddModules()
                 .defaultTimeZone(TimeZone.getTimeZone("UTC"))
             .build();
+        OBJECT_MAPPER = mapper;
+        return mapper;
     }
 
     @Bean
     CsvMapper csvMapper() {
-        return CsvMapper.builder()
+        final var csvMapper = CsvMapper.builder()
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .disable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -39,5 +44,7 @@ public class JacksonConfiguration {
                 .findAndAddModules()
                 .defaultTimeZone(TimeZone.getTimeZone("UTC"))
             .build();
+        CSV_MAPPER = csvMapper;
+        return csvMapper;
     }
 }

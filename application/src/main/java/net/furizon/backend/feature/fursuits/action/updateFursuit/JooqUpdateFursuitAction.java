@@ -1,8 +1,10 @@
 package net.furizon.backend.feature.fursuits.action.updateFursuit;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import net.furizon.jooq.infrastructure.command.SqlCommand;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
@@ -10,13 +12,14 @@ import static net.furizon.jooq.generated.Tables.FURSUITS;
 
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqUpdateFursuitAction implements UpdateFursuitAction {
     @NotNull private final SqlCommand command;
 
     @Override
     public boolean invoke(long fursuitId,
                           @NotNull String name,
-                          @NotNull String species,
+                          @Nullable String species,
                           boolean showInFursuitCount,
                           boolean showOwner) {
         return command.execute(

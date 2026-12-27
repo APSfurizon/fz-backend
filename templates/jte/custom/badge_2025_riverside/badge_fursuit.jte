@@ -23,7 +23,8 @@
 
 
     <p id="number" class="txt-len" style="left: 3.35mm; top: 3.85mm; width: 11.77mm; height: 5.16mm; z-index: 289; ">
-        <span style="font-family: 'badge-number-ttf'; font-size: 6.06mm; color: #ffffffff; ">${orderCode}</span>
+        <span style="font-family: 'badge-number-ttf'; font-size: 6.06mm; color: #ffffffff; ">2026
+            <br>${serialNo}</span>
     </p>
 
 
@@ -31,6 +32,6 @@
 
     <div class="image" id="flag" style="left: 61.81mm; top: 3.39mm; width: 16.26mm; height: 12.28mm; z-index: 280; background-image: url('https://furpanel.furizon.net/static/flags/${locales}.svg'); "></div>
 
-    <div class="image" id="propic" style="left: 18.63mm; top: 53.09mm; width: 42.84mm; height: 42.67mm; z-index: 279; background-image: url('https://furpanel.furizon.net/${imageUrl}'); "></div>
+    <div class="image" id="propic" style="left: 18.63mm; top: 53.09mm; width: 42.84mm; height: 42.67mm; z-index: 279; background-image: url('${imageUrl}'); "></div>
 
 </div>

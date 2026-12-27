@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.Gadget;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.feature.pretix.objects.event.finder.EventFinder;
 import net.furizon.backend.feature.room.dto.RoomData;
@@ -35,6 +36,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 @AllArgsConstructor
 @Data
@@ -113,9 +115,13 @@ public class Order {
 
     private final boolean requireAttention;
     @Nullable private final String internalComment;
+    @Nullable private final String userComment;
     @Nullable private final String checkinText;
 
     private final long orderSerialInEvent;
+
+    @NotNull
+    private final List<Gadget> gadgets;
 
     @Nullable
     @Builder.Default
@@ -168,7 +174,11 @@ public class Order {
 
 
     public long getId() {
-        return Hashing.sha512().hashString(code + String.format("%016x", eventId), StandardCharsets.UTF_8).asLong();
+        return getId(code, eventId);
+    }
+    public static long getId(@NotNull String code, long eventId) {
+        String s = code + String.format("%016x", eventId);
+        return Hashing.sha512().hashString(s, StandardCharsets.UTF_8).asLong();
     }
 
     public boolean isDaily() {
@@ -184,6 +194,26 @@ public class Order {
         }
         return ret;
     }
+    @NotNull
+    public Set<LocalDate> getDailyDaysDates() {
+        return getDailyDaysDates(getOrderEvent());
+    }
+    @NotNull
+    public Set<LocalDate> getDailyDaysDates(@NotNull Event event) {
+        var from = event.getCorrectDateFrom();
+        if (from == null) {
+            return Collections.emptySet();
+        }
+        return dailyDays.stream().map(d -> from.plusDays(d).toLocalDate()).collect(Collectors.toSet());
+    }
+
+    public long getMainPositionId() {
+        return roomPositionId == null ? ticketPositionId : roomPositionId;
+    }
+    public long getMainPositionPosId() {
+        return roomPositionPosid == null ? ticketPositionPosid : roomPositionPosid;
+    }
+
 
     //we can't use roomPositionId to validate, since it IS set even when we have a NO_ROOM item
     public boolean hasRoom() {

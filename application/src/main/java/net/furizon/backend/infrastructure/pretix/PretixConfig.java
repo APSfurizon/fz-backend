@@ -11,6 +11,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -25,6 +27,9 @@ public class PretixConfig implements HttpConfig {
 
     @NotNull
     private final String defaultEvent;
+
+    @Nullable
+    private final String gadgetPermissionFile;
 
     private final int connectionTimeout;
 
@@ -43,6 +48,8 @@ public class PretixConfig implements HttpConfig {
 
     @NotNull
     private final List<String> supportedLanguages;
+
+    private final boolean checkinAllowDailyOutsideOfDay;
 
     @NotNull
     @Override
@@ -83,13 +90,25 @@ public class PretixConfig implements HttpConfig {
         };
     }
 
+    public boolean isEventExcludedFromCache(@NotNull net.furizon.backend.feature.pretix.objects.event.Event event) {
+        final String eventSlug = event.getSlug();
+        for (String excluded : eventsExcludedFromCache) {
+            if (excluded.equalsIgnoreCase(eventSlug)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Data
     public static class Event {
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
         @Nullable private OffsetDateTime editBookingEndTime;
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
         @Nullable private OffsetDateTime publicBookingStartTime;
-        private boolean includeEarlyInDailyCount;
+        private boolean dateFromIncludesEarly;
+        private boolean dateToIncludesCheckout;
+        private boolean excludeCheckoutForNoRoomTickets;
     }
 
     @Data
@@ -112,7 +131,12 @@ public class PretixConfig implements HttpConfig {
 
         @NotNull
         public String getOrderUrl(@NotNull Order order) {
-            return url + "order/" + order.getCode() + "/" + order.getPretixOrderSecret() + "/";
+            String s = url + "order/" + order.getCode() + "/" + order.getPretixOrderSecret() + "/";
+            try {
+                return new URI(s).toString();
+            } catch (URISyntaxException e) {
+                return s;
+            }
         }
 
         @NotNull

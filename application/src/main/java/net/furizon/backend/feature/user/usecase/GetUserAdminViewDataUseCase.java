@@ -2,6 +2,8 @@ package net.furizon.backend.feature.user.usecase;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.furizon.backend.feature.admin.dto.CapabilitiesResponse;
+import net.furizon.backend.feature.admin.usecase.GetCapabilitiesUseCase;
 import net.furizon.backend.feature.authentication.Authentication;
 import net.furizon.backend.feature.badge.dto.FullInfoBadgeResponse;
 import net.furizon.backend.feature.badge.usecase.GetFullInfoBadgeUseCase;
@@ -35,11 +37,16 @@ import net.furizon.backend.infrastructure.security.session.manager.SessionAuthen
 import net.furizon.backend.infrastructure.usecase.UseCaseExecutor;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -66,27 +73,37 @@ public class GetUserAdminViewDataUseCase {
     ) {
         var response = UserAdminViewData.builder();
         //Fetch event list
-        List<Event> events = eventFinder.getAllEvents();
+        List<Event> events = new ArrayList<>(eventFinder.getAllEvents());
+        events.sort(Event::compareOrderByDate);
+        Map<Long, Event> eventIdToEvent = events.stream().collect(Collectors.toMap(Event::getId, Function.identity()));
 
         // Fetch userData
         PersonalUserInformation privateInfo = personalInfoFinder.findByUserId(userId);
         Authentication auth = authenticationFinder.findAuthenticationByUserId(userId);
         User jooqUser = userFinder.findById(userId);
         if (privateInfo == null || auth == null || jooqUser == null) {
-            throw new ApiException(translationService.error("user.not_found"),
-                GeneralResponseCodes.USER_NOT_FOUND);
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    translationService.error("user.not_found"),
+                    GeneralResponseCodes.USER_NOT_FOUND
+            );
         }
         response.personalInfo(privateInfo)
                 .email(auth.getEmail())
                 .banned(auth.isDisabled())
-                .showInNousecount(jooqUser.isShowInNoseCount());
+                .showInNosecount(jooqUser.isShowInNoseCount());
 
         // Fetch all user's cards
         List<MembershipCard> cards = membershipCardFinder.getCardsOfUser(userId);
         response.membershipCards(cards);
 
         // Fetch past orders
-        List<Order> orders = orderFinder.findAllOrdersOfUser(userId, pretixInformation);
+        List<Order> orders = new ArrayList<>(orderFinder.findAllOrdersOfUser(userId, pretixInformation));
+        orders.sort((o1, o2) -> {
+            Event e1 = Objects.requireNonNull(eventIdToEvent.get(o1.getEventId()));
+            Event e2 = Objects.requireNonNull(eventIdToEvent.get(o2.getEventId()));
+            return e1.compareOrderByDate(e2);
+        });
         response.orders(orders);
 
         // Fetch current room data
@@ -162,6 +179,7 @@ public class GetUserAdminViewDataUseCase {
         FullInfoBadgeResponse badgeData = executor.execute(
                 GetFullInfoBadgeUseCase.class,
                 new GetFullInfoBadgeUseCase.Input(
+                        user,
                         userId,
                         pretixInformation
                 )
@@ -171,10 +189,13 @@ public class GetUserAdminViewDataUseCase {
         // Fetch roles and permissions
         List<Role> roles = permissionFinder.getRolesFromUserId(userId);
         Set<Permission> permissions = permissionFinder.getUserPermissions(userId);
+        CapabilitiesResponse capabilities = GetCapabilitiesUseCase.getCapabilitiesObj(permissions);
         response.roles(roles)
-                .permissions(permissions);
+                .permissions(permissions)
+                .capabilities(capabilities);
 
         //Fetch sponsor names
+        response.emptySponsorNames();
         orders.forEach(o -> {
             long eventId = o.getEventId();
             var names = executor.execute(

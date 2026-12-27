@@ -2,6 +2,9 @@ package net.furizon.backend.feature.room.logic;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.furizon.backend.feature.membership.dto.PersonalUserInformation;
+import net.furizon.backend.feature.membership.finder.MembershipCardFinder;
+import net.furizon.backend.feature.membership.finder.PersonalInfoFinder;
 import net.furizon.backend.feature.nosecount.dto.NosecountRoom;
 import net.furizon.backend.feature.pretix.objects.event.Event;
 import net.furizon.backend.feature.pretix.objects.order.Order;
@@ -21,15 +24,18 @@ import net.furizon.backend.feature.room.action.transferOrder.TransferPretixOrder
 import net.furizon.backend.feature.room.dto.RoomData;
 import net.furizon.backend.feature.room.dto.RoomErrorCodes;
 import net.furizon.backend.feature.room.dto.request.ExchangeRoomRequest;
+import net.furizon.backend.feature.room.dto.request.TransferOrderRequest;
 import net.furizon.backend.feature.room.finder.RoomFinder;
 import net.furizon.backend.feature.room.RoomChecks;
 import net.furizon.backend.feature.user.dto.UserDisplayDataWithExtraDays;
+import net.furizon.backend.feature.user.finder.UserFinder;
 import net.furizon.backend.infrastructure.email.EmailSender;
 import net.furizon.backend.infrastructure.email.MailVarPair;
 import net.furizon.backend.infrastructure.localization.TranslationService;
 import net.furizon.backend.infrastructure.localization.model.TranslatableValue;
 import net.furizon.backend.infrastructure.pretix.PretixConst;
 import net.furizon.backend.infrastructure.pretix.model.Board;
+import net.furizon.backend.infrastructure.pretix.model.CacheItemTypes;
 import net.furizon.backend.infrastructure.pretix.model.ExtraDays;
 import net.furizon.backend.infrastructure.pretix.service.PretixInformation;
 import net.furizon.backend.infrastructure.security.GeneralResponseCodes;
@@ -37,8 +43,6 @@ import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,18 +58,19 @@ import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.TEMPLATE_U
 import static net.furizon.backend.infrastructure.rooms.RoomEmailTexts.TEMPLATE_UPGRADE_FAILED_PRICE;
 
 @Slf4j
-@Primary
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "room", name = "logic", havingValue = "roomLogic-user-buys-full-room")
 public class UserBuysFullRoom implements RoomLogic {
     @NotNull private final RoomChecks checks;
     @NotNull private final UpdateOrderInDb updateOrderInDb;
     @NotNull private final DefaultRoomLogic defaultRoomLogic;
     @NotNull private final RoomGeneralSanityCheck sanityChecks;
     @NotNull private final PretixOrderFinder pretixOrderFinder;
+    @NotNull private final MembershipCardFinder membershipCardFinder;
+    @NotNull private final PersonalInfoFinder personalInfoFinder;
     @NotNull private final OrderFinder orderFinder;
     @NotNull private final RoomFinder roomFinder;
+    @NotNull private final UserFinder userFinder;
     @NotNull private final EmailSender emailSender;
     @NotNull private final TranslationService translationService;
 
@@ -345,20 +350,26 @@ public class UserBuysFullRoom implements RoomLogic {
                 return false;
             }
             //Fetch extra data
+            boolean hasCard = membershipCardFinder.userHasMembershipCardForEvent(targetUsrId, event);
             String orderCode = sourceOrder.getCode();
-            long positionId = sourceOrder.getTicketPositionId();
-            var questionId = pretixInformation.getQuestionIdFromIdentifier(PretixConst.QUESTIONS_ACCOUNT_USERID);
-            if (questionId.isEmpty()) {
+            var userIdQuestionId = pretixInformation.getQuestionIdFromIdentifier(PretixConst.QUESTIONS_ACCOUNT_USERID);
+            if (userIdQuestionId.isEmpty()) {
                 log.error("[ORDER_TRANSFER] {} -> {} on event {}: Unable to find userId question",
                         sourceUsrId, targetUsrId, event);
                 return false;
             }
+            PersonalUserInformation targetPui = Objects.requireNonNull(personalInfoFinder.findByUserId(targetUsrId));
+            String targetEmail = Objects.requireNonNull(userFinder.getEmailFromUserId(targetUsrId));
 
             final String comment =
-                  " was created for an order exchange between users " + sourceUsrId + " -> " + targetUsrId
-                + " happened on " + PRETIX_DATETIME_FORMAT.format(ZonedDateTime.now());
-            final String paymentComment = "Payment" + comment + ". DO NOT REFUND ANY PAYMENT FROM THIS ORDER!";
-            final String refundComment = "Refund" + comment;
+                  " for an order exchange between users " + sourceUsrId + " -> " + targetUsrId
+                + " happened on " + PRETIX_DATETIME_FORMAT.format(ZonedDateTime.now())
+                + ". Old order code: " + orderCode;
+            String cancelComment = "Order was canceled" + comment;
+            String paymentComment = "Payment was created" + comment + ". DO NOT REFUND ANY PAYMENT FROM THIS ORDER!";
+            String refundComment = "Refund was created" + comment;
+
+            long mainPositionId = sourceOrder.getMainPositionId();
 
             //Changes in DB
             boolean dbRes = defaultRoomLogic.exchangeFullOrder(
@@ -376,19 +387,34 @@ public class UserBuysFullRoom implements RoomLogic {
             }
 
             //Changes on pretix
-            boolean pretixRes = transferOrderAction.invoke(
-                orderCode,
-                positionId,
-                questionId.get(),
-                targetUsrId,
+            String newOrderCode = transferOrderAction.invoke(
+                TransferOrderRequest.builder()
+                        .orderCode(orderCode)
 
-                paymentComment,
-                refundComment,
+                        .membershipCardAddonToPositionId(mainPositionId)
 
+                        .membershipCardItemIds(pretixInformation.getIdsForItemType(CacheItemTypes.MEMBERSHIP_CARDS))
+                        .membershipCardNeededForNewUser(!hasCard)
+
+                        .userIdQuestionId(userIdQuestionId.get())
+                        .newUserId(targetUsrId)
+
+                        .newEmail(targetEmail)
+                        .name(String.format("%s %s", targetPui.getFirstName(), targetPui.getLastName()))
+                        .street(targetPui.getResidenceAddress())
+                        .zipcode(targetPui.getResidenceZipCode())
+                        .city(targetPui.getResidenceCity())
+                        .state(targetPui.getResidenceRegion())
+                        .country(targetPui.getResidenceCountry())
+
+                        .cancellationComment(cancelComment)
+                        .manualPaymentComment(paymentComment)
+                        .manualRefundComment(refundComment)
+                    .build(),
                 event
             );
-            if (!pretixRes) {
-                log.error("[ORDER_TRANSFER] {} -> {} on event {}: Pretix update returned false!",
+            if (newOrderCode == null) {
+                log.error("[ORDER_TRANSFER] {} -> {} on event {}: Pretix update returned null!",
                         sourceUsrId, targetUsrId, event);
                 //We're in a @Transactional. Throwing an exception makes it rollback database changes
                 throw new ApiException(translationService.error("common.server_error"),
@@ -397,14 +423,25 @@ public class UserBuysFullRoom implements RoomLogic {
 
             //Refetch pretix order and update it in db
             var pair = event.getOrganizerAndEventPair();
-            var order = pretixOrderFinder.fetchOrderByCode(pair.getOrganizer(), pair.getEvent(), orderCode);
-            if (!order.isPresent()) {
-                log.error("[ORDER_TRANSFER] {} -> {} on event {}: Unable to refetch order {} from pretix",
+            var oldOrder = pretixOrderFinder.fetchOrderByCode(pair.getOrganizer(), pair.getEvent(), orderCode);
+            if (!oldOrder.isPresent()) {
+                log.error("[ORDER_TRANSFER] {} -> {} on event {}: Unable to refetch old order {} from pretix",
                         sourceUsrId, targetUsrId, event, orderCode);
                 return false;
             }
-            boolean res = updateOrderInDb.execute(order.get(), event, pretixInformation).isPresent();
+            boolean res = updateOrderInDb.execute(oldOrder.get(), event, pretixInformation).isPresent();
             defaultRoomLogic.logExchangeError(res, 203, targetUsrId, sourceUsrId, event);
+            if (!res) {
+                return false;
+            }
+            var newOrder = pretixOrderFinder.fetchOrderByCode(pair.getOrganizer(), pair.getEvent(), newOrderCode);
+            if (!newOrder.isPresent()) {
+                log.error("[ORDER_TRANSFER] {} -> {} on event {}: Unable to fetch new order {} from pretix",
+                        sourceUsrId, targetUsrId, event, orderCode);
+                return false;
+            }
+            res = updateOrderInDb.execute(newOrder.get(), event, pretixInformation).isPresent();
+            defaultRoomLogic.logExchangeError(res, 204, targetUsrId, sourceUsrId, event);
 
             return res;
         } finally {
@@ -613,7 +650,7 @@ public class UserBuysFullRoom implements RoomLogic {
                 foundPositionIncoherence |= refreshedOrder.getBoardPositionId() != null
                                             && (newBoardItemId == null || newBoardVariationId == null);
 
-                if (totalPaid < totalPrice && !disablePriceUpgradeChecks) {
+                if (totalPrice < totalPaid && !disablePriceUpgradeChecks) {
                     log.error("[ROOM_BUY] User {} buying roomItemId {} on event {}: Order {}:"
                             + "Current price ({}) is less than what was previously paid ({})",
                             userId, newRoomItemId, event, orderCode, totalPrice, totalPaid);
@@ -622,7 +659,7 @@ public class UserBuysFullRoom implements RoomLogic {
                         TranslatableValue.ofEmail("mail.room_upgade_failed_price.title"),
                         TEMPLATE_UPGRADE_FAILED_PRICE,
                         MailVarPair.of(ORDER_CODE, orderCode),
-                        MailVarPair.of(REFUND_MONEY, totalPaid + " < " + totalPrice)
+                        MailVarPair.of(REFUND_MONEY, totalPrice + " < " + totalPaid)
                     );
                 }
                 if (foundPositionIncoherence) {

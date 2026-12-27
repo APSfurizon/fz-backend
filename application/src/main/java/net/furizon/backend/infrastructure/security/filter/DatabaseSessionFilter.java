@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.infrastructure.security.FurizonUser;
+import net.furizon.backend.infrastructure.security.SecurityUtils;
 import net.furizon.backend.infrastructure.security.session.exception.SessionExpiredException;
 import net.furizon.backend.infrastructure.security.session.manager.SessionAuthenticationManager;
 import net.furizon.backend.infrastructure.security.token.decoder.TokenDecoder;
@@ -57,6 +58,7 @@ public class DatabaseSessionFilter extends OncePerRequestFilter {
             final var tokenMetadata = tokenDecoder.decode(
                 authHeader.replaceFirst("(?i)^Bearer ", "")
             );
+            long userId = tokenMetadata.getUserId();
             final var pair = sessionAuthenticationManager.findSessionWithAuthenticationById(
                 tokenMetadata.getSessionId()
             );
@@ -80,7 +82,7 @@ public class DatabaseSessionFilter extends OncePerRequestFilter {
                 .setAuthentication(
                     new PreAuthenticatedAuthenticationToken(
                         FurizonUser.builder()
-                            .userId(tokenMetadata.getUserId())
+                            .userId(userId)
                             .sessionId(sessionId)
                             .authentication(pair.getMiddle())
                             .language(pair.getRight())
@@ -90,8 +92,13 @@ public class DatabaseSessionFilter extends OncePerRequestFilter {
                     )
                 );
 
-            final var clientIp = request.getRemoteAddr();
-            sessionExecutor.execute(() -> sessionAuthenticationManager.updateSession(sessionId, clientIp));
+            final var clientIp = SecurityUtils.getRealIp(request);
+            sessionExecutor.execute(() -> sessionAuthenticationManager.updateSession(session, clientIp, userId));
+        } catch (SessionAuthenticationException ex) {
+            log.error("SessionAuthenticationException: {}", ex.getMessage());
+            SecurityContextHolder.clearContext();
+            authenticationFailureHandler.onAuthenticationFailure(request, response, ex);
+            return;
         } catch (AuthenticationException ex) {
             log.error("Authentication failed", ex);
             SecurityContextHolder.clearContext();

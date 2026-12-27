@@ -1,9 +1,12 @@
 package net.furizon.backend.feature.membership.finder;
 
+import net.furizon.backend.infrastructure.logging.LogCall;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.furizon.backend.feature.membership.dto.ExportedMembershipCard;
 import net.furizon.backend.feature.membership.dto.FullInfoMembershipCard;
 import net.furizon.backend.feature.membership.dto.MembershipCard;
+import net.furizon.backend.feature.membership.mapper.ExportedMembershipCardMapper;
 import net.furizon.backend.feature.membership.mapper.FullInfoMembershipMapper;
 import net.furizon.backend.feature.membership.mapper.MembershipCardMapper;
 import net.furizon.backend.feature.pretix.objects.event.Event;
@@ -14,7 +17,6 @@ import net.furizon.backend.infrastructure.pretix.model.OrderStatus;
 import net.furizon.jooq.infrastructure.query.SqlQuery;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jooq.Record6;
 import org.jooq.SelectJoinStep;
 import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
@@ -31,6 +33,7 @@ import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@LogCall
 public class JooqMembershipCardFinder implements MembershipCardFinder {
     @NotNull private final MembershipYearUtils membershipYearUtils;
     @NotNull private final SqlQuery sqlQuery;
@@ -40,14 +43,27 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
         short year = event.getMembershipYear(membershipYearUtils);
 
         return sqlQuery.count(
-                PostgresDSL
-                        .select(MEMBERSHIP_CARDS.CARD_DB_ID)
-                        .from(MEMBERSHIP_CARDS)
-                        .where(
-                                MEMBERSHIP_CARDS.USER_ID.eq(userId)
-                                    .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(year))
-                        )
+            PostgresDSL.select(MEMBERSHIP_CARDS.CARD_DB_ID)
+            .from(MEMBERSHIP_CARDS)
+            .where(
+                MEMBERSHIP_CARDS.USER_ID.eq(userId)
+                .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(year))
+            )
         );
+    }
+
+    @Override
+    public boolean userHasMembershipCardForEvent(long userId, @NotNull Event event) {
+        short year = event.getMembershipYear(membershipYearUtils);
+        return sqlQuery.fetchFirst(
+            PostgresDSL.select(MEMBERSHIP_CARDS.CARD_DB_ID)
+            .from(MEMBERSHIP_CARDS)
+            .where(
+                MEMBERSHIP_CARDS.USER_ID.eq(userId)
+                .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(year))
+            )
+            .limit(1)
+        ).isPresent();
     }
 
     @Nullable
@@ -67,7 +83,7 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
         ).mapOrNull(MembershipCardMapper::map);
     }
 
-    private @NotNull SelectJoinStep<Record6<Long, Long, Integer, Short, Boolean, Long>> membershipSelect() {
+    private @NotNull SelectJoinStep<?> membershipSelect() {
         return PostgresDSL
                 .select(
                         MEMBERSHIP_CARDS.USER_ID,
@@ -75,7 +91,9 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                         MEMBERSHIP_CARDS.ID_IN_YEAR,
                         MEMBERSHIP_CARDS.ISSUE_YEAR,
                         MEMBERSHIP_CARDS.ALREADY_REGISTERED,
-                        MEMBERSHIP_CARDS.CREATED_FOR_ORDER
+                        MEMBERSHIP_CARDS.CREATED_FOR_ORDER,
+                        MEMBERSHIP_CARDS.SIGNED_AT,
+                        MEMBERSHIP_CARDS.SENT_BY_EMAIL
                 )
                 .from(MEMBERSHIP_CARDS);
     }
@@ -96,6 +114,8 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                 MEMBERSHIP_CARDS.ISSUE_YEAR,
                 MEMBERSHIP_CARDS.ALREADY_REGISTERED,
                 MEMBERSHIP_CARDS.CREATED_FOR_ORDER,
+                MEMBERSHIP_CARDS.SIGNED_AT,
+                MEMBERSHIP_CARDS.SENT_BY_EMAIL,
                 MEMBERSHIP_INFO.ID,
                 MEMBERSHIP_INFO.INFO_FIRST_NAME,
                 MEMBERSHIP_INFO.INFO_LAST_NAME,
@@ -106,6 +126,7 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                 MEMBERSHIP_INFO.INFO_BIRTH_REGION,
                 MEMBERSHIP_INFO.INFO_BIRTH_COUNTRY,
                 MEMBERSHIP_INFO.INFO_BIRTHDAY,
+                MEMBERSHIP_INFO.INFO_CITIZENSHIP,
                 MEMBERSHIP_INFO.INFO_ADDRESS,
                 MEMBERSHIP_INFO.INFO_ZIP,
                 MEMBERSHIP_INFO.INFO_CITY,
@@ -130,6 +151,7 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_TYPE,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_SPONSORSHIP_TYPE,
                 ORDERS.ORDER_CODE
             )
@@ -138,7 +160,11 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
             .on(
                 MEMBERSHIP_CARDS.USER_ID.eq(USERS.USER_ID)
                 .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(year))
-                .and(MEMBERSHIP_CARDS.ID_IN_YEAR.greaterThan(afterCardNo))
+                .and(
+                    //Not sure if this is correct
+                    MEMBERSHIP_CARDS.ID_IN_YEAR.greaterThan(afterCardNo)
+                    .or(MEMBERSHIP_CARDS.ID_IN_YEAR.isNull())
+                )
             )
             .innerJoin(MEMBERSHIP_INFO)
             .on(USERS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID))
@@ -163,6 +189,7 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                 MEDIA.MEDIA_PATH,
                 MEDIA.MEDIA_ID,
                 MEDIA.MEDIA_TYPE,
+                MEDIA.MEDIA_STORE_METHOD,
                 ORDERS.ORDER_SPONSORSHIP_TYPE,
                 ORDERS.ORDER_CODE,
                 MEMBERSHIP_INFO.ID,
@@ -175,6 +202,7 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
                 MEMBERSHIP_INFO.INFO_BIRTH_REGION,
                 MEMBERSHIP_INFO.INFO_BIRTH_COUNTRY,
                 MEMBERSHIP_INFO.INFO_BIRTHDAY,
+                MEMBERSHIP_INFO.INFO_CITIZENSHIP,
                 MEMBERSHIP_INFO.INFO_ADDRESS,
                 MEMBERSHIP_INFO.INFO_ZIP,
                 MEMBERSHIP_INFO.INFO_CITY,
@@ -223,16 +251,58 @@ public class JooqMembershipCardFinder implements MembershipCardFinder {
     }
 
     @Override
+    public @NotNull List<MembershipCard> getCardsOfUserForEvent(long userId, @NotNull Event event) {
+        return sqlQuery.fetch(
+            membershipSelect()
+            .where(
+                MEMBERSHIP_CARDS.USER_ID.eq(userId)
+                .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(event.getMembershipYear(membershipYearUtils)))
+            )
+        ).stream().map(MembershipCardMapper::map).toList();
+    }
+
+    @Override
     public boolean canDeleteCard(@NotNull MembershipCard card) {
-        return !sqlQuery.fetchFirst(
+        return sqlQuery.fetchFirst(
                 PostgresDSL.select(MEMBERSHIP_CARDS.CARD_DB_ID)
                 .from(MEMBERSHIP_CARDS)
                 .where(
-                    MEMBERSHIP_CARDS.ISSUE_YEAR.eq(card.getIssueYear())
-                    .and(MEMBERSHIP_CARDS.ID_IN_YEAR.greaterOrEqual(card.getIdInYear()))
-                    .and(MEMBERSHIP_CARDS.ALREADY_REGISTERED.isTrue())
+                    MEMBERSHIP_CARDS.CARD_DB_ID.eq(card.getCardId())
+                    .and(MEMBERSHIP_CARDS.ALREADY_REGISTERED.isFalse())
+                    .and(MEMBERSHIP_CARDS.ID_IN_YEAR.isNull())
                 )
                 .limit(1)
         ).isPresent();
+    }
+
+    @Override
+    public @NotNull List<ExportedMembershipCard> getCardsNotSentByEmail(short year) {
+        return sqlQuery.fetch(
+            PostgresDSL.select(
+                MEMBERSHIP_CARDS.CARD_DB_ID,
+                MEMBERSHIP_CARDS.ID_IN_YEAR,
+                MEMBERSHIP_INFO.INFO_FISCAL_CODE,
+                MEMBERSHIP_INFO.INFO_FIRST_NAME,
+                MEMBERSHIP_INFO.INFO_LAST_NAME,
+                MEMBERSHIP_INFO.INFO_BIRTHDAY,
+                AUTHENTICATIONS.AUTHENTICATION_EMAIL,
+                USERS.USER_ID,
+                USERS.USER_FURSONA_NAME,
+                USERS.USER_LANGUAGE
+            )
+            .from(MEMBERSHIP_CARDS)
+            .innerJoin(USERS)
+            .on(
+                MEMBERSHIP_CARDS.USER_ID.eq(USERS.USER_ID)
+                .and(MEMBERSHIP_CARDS.ISSUE_YEAR.eq(year))
+                .and(MEMBERSHIP_CARDS.ID_IN_YEAR.isNotNull())
+                .and(MEMBERSHIP_CARDS.ALREADY_REGISTERED.isTrue())
+                .and(MEMBERSHIP_CARDS.SENT_BY_EMAIL.isFalse())
+            )
+            .innerJoin(MEMBERSHIP_INFO)
+            .on(USERS.USER_ID.eq(MEMBERSHIP_INFO.USER_ID))
+            .innerJoin(AUTHENTICATIONS)
+            .on(USERS.USER_ID.eq(AUTHENTICATIONS.USER_ID))
+        ).stream().map(ExportedMembershipCardMapper::map).toList();
     }
 }
