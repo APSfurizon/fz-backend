@@ -1,6 +1,6 @@
 package net.furizon.backend.feature.gallery.mapper;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import net.furizon.backend.feature.gallery.dto.bulkDownload.BulkDownloadFile;
 import net.furizon.backend.feature.pretix.objects.event.mapper.JooqEventMapper;
 import net.furizon.backend.infrastructure.localization.TranslationService;

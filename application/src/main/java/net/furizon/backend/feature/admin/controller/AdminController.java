@@ -34,6 +34,7 @@ import net.furizon.backend.infrastructure.security.annotation.PermissionRequired
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.usecase.UseCaseExecutor;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -215,7 +216,7 @@ public class AdminController {
     @PermissionRequired(permissions = {Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER},
                         mode = PermissionRequiredMode.ANY)
     @GetMapping(value = "/export/hotel-user-list")
-    public ResponseEntity<String> exportHotel(
+    public ResponseEntity<@NonNull String> exportHotel(
             @AuthenticationPrincipal @NotNull final FurizonUser user
     ) {
         log.info("User {} is exporting hotel users list", user.getUserId());
@@ -231,7 +232,7 @@ public class AdminController {
     @PermissionRequired(permissions = {Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER},
                         mode = PermissionRequiredMode.ANY)
     @GetMapping(value = "/export/shirt-user-list")
-    public ResponseEntity<String> exportShirts(
+    public ResponseEntity<@NonNull String> exportShirts(
             @AuthenticationPrincipal @NotNull final FurizonUser user
     ) {
         log.info("User {} is exporting shirt users list", user.getUserId());
@@ -290,7 +291,7 @@ public class AdminController {
         Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER
     }, mode = PermissionRequiredMode.ANY)
     @GetMapping("/export/badges/user")
-    public ResponseEntity<String> generateUserBadges(
+    public ResponseEntity<@NonNull String> generateUserBadges(
             @AuthenticationPrincipal @NotNull final FurizonUser user,
             @Valid @Nullable final GenerateBadgeRequest request
     ) {
@@ -319,7 +320,7 @@ public class AdminController {
         Permission.CAN_MANAGE_USER_PUBLIC_INFO, Permission.CAN_VIEW_USER
     }, mode = PermissionRequiredMode.ANY)
     @GetMapping("/export/badges/fursuits")
-    public ResponseEntity<String> generateFursuitBadges(
+    public ResponseEntity<@NonNull String> generateFursuitBadges(
             @AuthenticationPrincipal @NotNull final FurizonUser user,
             @Valid @Nullable final GenerateBadgeRequest request
     ) {

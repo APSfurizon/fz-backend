@@ -22,7 +22,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @RequiredArgsConstructor
 @Slf4j
 public class PretixOrganizersFinder implements OrganizersFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixOrganizer>> pretixOrganization =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixOrganizer>> pretixOrganization =
         new ParameterizedTypeReference<>() {
         };
 

@@ -42,7 +42,7 @@ public class OrderController {
         return true;
     }
 
-    private static final ResponseEntity<Void> OK = ResponseEntity.ok().build();
+    private static final ResponseEntity<@NotNull Void> OK = ResponseEntity.ok().build();
 
     @Operation(
         summary = "A pretix order has changed",
@@ -52,7 +52,7 @@ public class OrderController {
     )
     @PostMapping("/webhook")
     @InternalAuthorize
-    public ResponseEntity<Void> pretixWebhook(@Valid @NotNull @RequestBody OrderWebhookRequest request) {
+    public ResponseEntity<@NotNull Void> pretixWebhook(@Valid @NotNull @RequestBody OrderWebhookRequest request) {
         log.info("[PRETIX WEBHOOK] Fetching order {}", request);
         Event event = pretixService.getCurrentEvent();
 

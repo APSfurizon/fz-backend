@@ -22,7 +22,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @RequiredArgsConstructor
 @Slf4j
 public class RestPretixEventFinder implements PretixEventFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixEvent>> pretixEvents =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixEvent>> pretixEvents =
             new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

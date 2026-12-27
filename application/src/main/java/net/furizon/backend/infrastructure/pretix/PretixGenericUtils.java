@@ -1,7 +1,7 @@
 package net.furizon.backend.infrastructure.pretix;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.Gadget;
 import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.GadgetManager;
@@ -43,8 +43,8 @@ public class PretixGenericUtils {
 
         try {
             return JacksonConfiguration.OBJECT_MAPPER.readValue(customNames, CUSTOM_NAMES_TYPE_REFERENCE);
-        } catch (JsonProcessingException e) {
-            log.error("JsonProcessingException while parsing custom names: {}", customNames, e);
+        } catch (JacksonException e) {
+            log.error("JacksonException while parsing custom names: {}", customNames, e);
             return Collections.emptyMap();
         }
     }
@@ -58,8 +58,8 @@ public class PretixGenericUtils {
         try {
             var g = JacksonConfiguration.OBJECT_MAPPER.readValue(gadgets, GADGETS_TYPE_REFERENCE);
             return new GadgetManager(g).getGadgets(); //This will sanitize them
-        } catch (JsonProcessingException e) {
-            log.error("JsonProcessingException while parsing gadgets: {}", gadgets, e);
+        } catch (JacksonException e) {
+            log.error("JacksonException while parsing gadgets: {}", gadgets, e);
             return null;
         }
     }

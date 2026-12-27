@@ -1,7 +1,8 @@
 package net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,7 +67,7 @@ public class GadgetPermissionService {
             for (Map.Entry<Permission, GadgetManager> entry : gadgets.entrySet()) {
                 this.gadgets.put(entry.getKey(), entry.getValue().getGadgets());
             }
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             log.error("Error reading gadget permission file {}", filename, e);
         }
     }

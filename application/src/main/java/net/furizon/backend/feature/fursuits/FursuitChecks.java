@@ -73,6 +73,7 @@ public class FursuitChecks {
         assertFursuitExists(data);
         return data;
     }
+    @Contract("null -> fail")
     public void assertFursuitExists(@Nullable FursuitData fursuit) {
         assertFursuitObjExists(fursuit);
     }
@@ -88,7 +89,7 @@ public class FursuitChecks {
                 isAdminCached = isAdmin(userId);
             }
             if (!isAdminCached) {
-                log.error("User {} is trying to manage fursuit {} but it's not the owner!",
+                log.error("User {} is trying to manage fursuit {} but it's not the owner! (1)",
                         userId, fursuit.getFursuit().getId());
                 throw new ApiException(translationService.error("badge.fursuit.fail.not_owner"),
                         GeneralResponseCodes.USER_IS_NOT_ADMIN);
@@ -105,7 +106,7 @@ public class FursuitChecks {
             isAdminCached = isAdmin(userId);
         }
         if (userId != fursuitOwnerId && !isAdminCached) {
-            log.error("User {} is trying to manage fursuit {} but it's not the owner!", userId, fursuitId);
+            log.error("User {} is trying to manage fursuit {} but it's not the owner! (2)", userId, fursuitId);
             throw new ApiException(translationService.error("badge.fursuit.fail.not_owner"),
                 GeneralResponseCodes.USER_IS_NOT_ADMIN);
         }
@@ -136,14 +137,14 @@ public class FursuitChecks {
     public void assertFursuitNotAlreadyBroughtToCurrentEvent(long fursuitId, @NotNull Order order) {
         boolean b = fursuitFinder.isFursuitBroughtToEvent(fursuitId, order);
         if (b) {
-            log.error("Fursuit {} is already brought to current event {}!", fursuitId, order.getEventId());
+            log.error("Fursuit {} is already brought to current event {}! (1)", fursuitId, order.getEventId());
             throw new ApiException(translationService.error("badge.fursuit.fail.already_bringing_to_event"),
                 FursuitErrorCodes.FURSUIT_ALREADY_BROUGHT_TO_CURRENT_EVENT);
         }
     }
     public void assertFursuitNotAlreadyBroughtToCurrentEvent(@NotNull FursuitData fursuit, @NotNull Order order) {
         if (fursuit.isBringingToEvent()) {
-            log.error("Fursuit {} is already brought to current event {}!",
+            log.error("Fursuit {} is already brought to current event {}! (2)",
                     fursuit.getFursuit().getId(), order.getEventId());
             throw new ApiException(translationService.error("badge.fursuit.fail.already_bringing_to_event"),
                     FursuitErrorCodes.FURSUIT_ALREADY_BROUGHT_TO_CURRENT_EVENT);

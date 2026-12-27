@@ -9,7 +9,7 @@ public interface HttpClient {
      * @throws org.springframework.web.client.RestClientException      if there is an error while executing the request
      */
     @NotNull
-    <C extends HttpConfig, R> ResponseEntity<R> send(
+    <C extends HttpConfig, R> ResponseEntity<@NotNull R> send(
             @NotNull final Class<C> configClass,
             @NotNull final HttpRequest<R> request
     );

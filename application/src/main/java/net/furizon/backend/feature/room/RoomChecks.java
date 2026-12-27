@@ -93,8 +93,8 @@ public class RoomChecks {
 
     public void assertUserHasBoughtAroom(long userId, @NotNull Event event) {
         var r = orderFinder.userHasBoughtAroom(userId, event);
-        checks.assertOrderFound(r, userId, event);
-        if (!r.get()) {
+        var v = checks.assertOrderFound(r, userId, event);
+        if (!v) {
             log.error("User {} doesn't have purchased a room for event {}", userId, event);
             throw new ApiException(translationService.error("room.user_has_not_bought_any_room"),
                     RoomErrorCodes.USER_HAS_NOT_PURCHASED_A_ROOM);
@@ -102,8 +102,8 @@ public class RoomChecks {
     }
     public void assertUserHasNotBoughtAroom(long userId, @NotNull Event event) {
         var r = orderFinder.userHasBoughtAroom(userId, event);
-        checks.assertOrderFound(r, userId, event);
-        if (r.get()) {
+        var v = checks.assertOrderFound(r, userId, event);
+        if (v) {
             log.error("User {} have purchased a room for event {} and cannot join another room", userId, event);
             throw new ApiException(translationService.error("room.user_has_a_room"),
                     RoomErrorCodes.USER_HAS_PURCHASED_A_ROOM);
@@ -136,8 +136,8 @@ public class RoomChecks {
     }
     public void assertUserIsNotRoomOwner(long userId, long roomId) {
         var roomOwner = roomFinder.getOwnerUserIdFromRoomId(roomId);
-        assertRoomFound(roomOwner, roomId);
-        if (roomOwner.get() == userId) {
+        var v = assertRoomFound(roomOwner, roomId);
+        if (v == userId) {
             log.error("User {} is the owner of the room {}!", userId, roomId);
             throw new ApiException(translationService.error("room.user_is_owner"),
                     RoomErrorCodes.USER_IS_OWNER_OF_ROOM);
@@ -197,8 +197,7 @@ public class RoomChecks {
 
     public void assertRoomFromCurrentEvent(long roomId, @NotNull Event event) {
         var r = roomFinder.getEventIdOfRoom(roomId);
-        assertRoomFound(r, roomId);
-        long eventId = r.get();
+        long eventId = assertRoomFound(r, roomId);
         long currentEventId = event.getId();
         if (eventId != currentEventId) {
             log.error("User is trying to manage room {}, but it's not from current event! (e: {}, ce: {})",
@@ -211,8 +210,8 @@ public class RoomChecks {
 
     public void assertRoomNotConfirmed(long roomId) {
         var r = roomFinder.isRoomConfirmed(roomId);
-        assertRoomFound(r, roomId);
-        if (r.get()) {
+        var v = assertRoomFound(r, roomId);
+        if (v) {
             log.error("Room {} is already confirmed!", roomId);
             throw new ApiException(translationService.error("room.already_confirmed"),
                     RoomErrorCodes.ROOM_ALREADY_CONFIRMED);
@@ -220,8 +219,8 @@ public class RoomChecks {
     }
     public void assertRoomConfirmed(long roomId) {
         var r = roomFinder.isRoomConfirmed(roomId);
-        assertRoomFound(r, roomId);
-        if (!r.get()) {
+        var v = assertRoomFound(r, roomId);
+        if (!v) {
             log.error("Room {} is NOT confirmed!", roomId);
             throw new ApiException(translationService.error("room.not_confirmed"), RoomErrorCodes.ROOM_NOT_CONFIRMED);
         }
@@ -303,8 +302,7 @@ public class RoomChecks {
     }
     public long getOwnerFromRoomIdAndAssertItExists(long roomId) {
         var o = roomFinder.getOwnerUserIdFromRoomId(roomId);
-        assertRoomFound(o, roomId);
-        return o.get();
+        return assertRoomFound(o, roomId);
     }
 
     public void assertRoomNotFull(long roomId, boolean onlyConfirmed) {
@@ -321,7 +319,7 @@ public class RoomChecks {
         }
 
         if (capacity.get() <= roomMates.size()) {
-            log.error("Room {} is already full!", roomId);
+            log.error("assertRoomNotFull: Room {} is already full!", roomId);
             throw new ApiException(translationService.error("room.full"), RoomErrorCodes.ROOM_FULL);
         }
     }
@@ -341,7 +339,7 @@ public class RoomChecks {
         }
 
         if (p.capacity() <= roomMates.size()) {
-            log.error("Room {} is already full!", roomId);
+            log.error("assertRoomLessThenBiggestCapacity: Room {} is already full!", roomId);
             throw new ApiException(translationService.error("room.full"), RoomErrorCodes.ROOM_FULL);
         }
     }

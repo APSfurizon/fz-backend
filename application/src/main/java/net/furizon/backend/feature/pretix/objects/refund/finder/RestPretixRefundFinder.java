@@ -25,7 +25,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 public class RestPretixRefundFinder implements PretixRefundFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixRefund>> pretixPagedPayment =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixRefund>> pretixPagedPayment =
             new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

@@ -1,7 +1,7 @@
 package net.furizon.backend.infrastructure.pretix.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
-import net.minidev.json.annotate.JsonIgnore;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -34,13 +34,12 @@ public class PretixPaging<R> {
         return next != null;
     }
 
-    @Nullable
-    private Integer extractPageNumber(@Nullable String s, boolean crashOnNoPage) {
+    private int extractPageNumber(@Nullable String s, boolean crashOnNoPage) {
         if (s == null) {
             if (crashOnNoPage) {
                 throw new NoSuchElementException("No more pages");
             }
-            return null;
+            return -1;
         }
 
         Matcher matcher = pageNumberPatter.matcher(s);

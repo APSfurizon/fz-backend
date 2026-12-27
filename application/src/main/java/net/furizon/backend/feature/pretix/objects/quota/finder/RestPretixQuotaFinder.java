@@ -24,7 +24,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 public class RestPretixQuotaFinder implements PretixQuotaFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixQuota>> pretixPagedQuestion =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixQuota>> pretixPagedQuestion =
             new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

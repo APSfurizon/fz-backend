@@ -15,7 +15,7 @@ class PretixEventSpecificCache {
 
     //Contains tickets, memberships, sponsors, rooms
     @NotNull
-    final Cache<CacheItemTypes, Set<Long>> itemIdsCache = Caffeine.newBuilder().build();
+    final Cache<@NotNull CacheItemTypes, Set<Long>> itemIdsCache = Caffeine.newBuilder().build();
 
     //Questions
     @NotNull
@@ -25,35 +25,35 @@ class PretixEventSpecificCache {
     @NotNull
     final AtomicReference<Long> questionUserNotes = new AtomicReference<>(-1L);
     @NotNull
-    final Cache<String, Long> questionIdentifierToId = Caffeine.newBuilder().build();
+    final Cache<@NotNull String, Long> questionIdentifierToId = Caffeine.newBuilder().build();
 
     //Sponsors
     @NotNull
-    final Cache<Sponsorship, Set<Long>> sponsorshipTypeToIds = Caffeine.newBuilder().build();
+    final Cache<@NotNull Sponsorship, Set<Long>> sponsorshipTypeToIds = Caffeine.newBuilder().build();
 
     //Extra days
     //map (capacity, hotelName, roomName) -> earlyExtraDays item id
     @NotNull
-    final Cache<HotelCapacityPair, Long> roomIdToEarlyExtraDayItemId = Caffeine.newBuilder().build();
+    final Cache<@NotNull HotelCapacityPair, Long> roomIdToEarlyExtraDayItemId = Caffeine.newBuilder().build();
     //map (capacity, hotelName, roomName) -> lateExtraDays item id
     @NotNull
-    final Cache<HotelCapacityPair, Long> roomIdToLateExtraDayItemId = Caffeine.newBuilder().build();
+    final Cache<@NotNull HotelCapacityPair, Long> roomIdToLateExtraDayItemId = Caffeine.newBuilder().build();
 
     //Rooms
     //map capacity -> List[id of room items with that capacity]
     @NotNull
-    final Cache<Short, List<Long>> roomCapacityToItemId = Caffeine.newBuilder().build();
+    final Cache<@NotNull Short, List<Long>> roomCapacityToItemId = Caffeine.newBuilder().build();
 
     //Board
     //map (capacity, hotelName, roomName) -> board main item id
     @NotNull
-    final Cache<HotelCapacityPair, Long> boardCapacityToItemId  = Caffeine.newBuilder().build();
+    final Cache<@NotNull HotelCapacityPair, Long> boardCapacityToItemId  = Caffeine.newBuilder().build();
     //map (capacity, hotelName, roomName) -> half board variation id
     @NotNull
-    final Cache<HotelCapacityPair, Long> halfBoardCapacityToVariationId  = Caffeine.newBuilder().build();
+    final Cache<@NotNull HotelCapacityPair, Long> halfBoardCapacityToVariationId  = Caffeine.newBuilder().build();
     //map (capacity, hotelName, roomName) -> full board variation id
     @NotNull
-    final Cache<HotelCapacityPair, Long> fullBoardCapacityToVariationId  = Caffeine.newBuilder().build();
+    final Cache<@NotNull HotelCapacityPair, Long> fullBoardCapacityToVariationId  = Caffeine.newBuilder().build();
 
     public void invalidate() {
         //General

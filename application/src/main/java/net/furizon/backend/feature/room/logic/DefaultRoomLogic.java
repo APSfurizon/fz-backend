@@ -443,8 +443,9 @@ public class DefaultRoomLogic implements RoomLogic {
         return true;
     }
 
-    private RoomGuest switchRooms(long targetUsrId, long sourceUsrId, long roomId, boolean targetHasRoom,
-                                  @NotNull Event event, @NotNull PretixInformation pretixInformation) {
+    @Transactional
+    protected RoomGuest switchRooms(long targetUsrId, long sourceUsrId, long roomId, boolean targetHasRoom,
+                                    @NotNull Event event, @NotNull PretixInformation pretixInformation) {
         log.debug("switchRooms() called with: "
                 + "targetUsrId={}; sourceUsrId={}; roomId={}; targetHasRoom={}; event = {}",
                 targetUsrId, sourceUsrId, roomId, targetHasRoom, event);
@@ -490,7 +491,8 @@ public class DefaultRoomLogic implements RoomLogic {
 
         return sourceGuest;
     }
-    private boolean exchange(long targetUsrId, long sourceUsrId,
+    @Transactional
+    protected boolean exchange(long targetUsrId, long sourceUsrId,
                              @Nullable Long sourceRoom, @Nullable Long targetRoom,
                              @NotNull Event event, @NotNull PretixInformation pretixInformation,
                              BiFunction<RoomGuest, RoomGuest, Boolean> updateDbFnc) {

@@ -21,67 +21,67 @@ class PretixCache {
     //Event Struct
     //map id -> price * 100
     @NotNull
-    final Cache<Long, Long> itemIdToPrice = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Long> itemIdToPrice = Caffeine.newBuilder().build();
     //map variation id -> price * 100
     @NotNull
-    final Cache<Long, Long> variationIdToPrice = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Long> variationIdToPrice = Caffeine.newBuilder().build();
     //map variation id -> father item id
     @NotNull
-    final Cache<Long, Long> variationIdToItem = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Long> variationIdToItem = Caffeine.newBuilder().build();
     //map id -> bundles
     @NotNull
-    final Cache<Long, List<PretixProductBundle>> itemIdToBundle = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<PretixProductBundle>> itemIdToBundle = Caffeine.newBuilder().build();
     //map id -> quota
     @NotNull
-    final Cache<Long, List<PretixQuota>> itemIdToQuota = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<PretixQuota>> itemIdToQuota = Caffeine.newBuilder().build();
     //map id -> quota
     @NotNull
-    final Cache<Long, List<PretixQuota>> variationIdToQuota = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<PretixQuota>> variationIdToQuota = Caffeine.newBuilder().build();
     //map id -> room names
     @NotNull
-    final Cache<Long, Map<String, String>> itemIdToNames = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Map<String, String>> itemIdToNames = Caffeine.newBuilder().build();
     //map id -> room names
     @NotNull
-    final Cache<Long, Map<String, String>> variationIdToNames = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Map<String, String>> variationIdToNames = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, Boolean> isInternalItem = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Boolean> isInternalItem = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, Boolean> isInternalVariation = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Boolean> isInternalVariation = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, List<Gadget>> itemIdToGadgets = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<Gadget>> itemIdToGadgets = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, List<Gadget>> variationIdToGadgets = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<Gadget>> variationIdToGadgets = Caffeine.newBuilder().build();
 
 
     //Questions
     @NotNull
-    final Cache<Long, QuestionType> questionIdToType = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, QuestionType> questionIdToType = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, String> questionIdToIdentifier = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, String> questionIdToIdentifier = Caffeine.newBuilder().build();
     @NotNull
-    final Cache<Long, List<PretixOption>> questionIdToOptions = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, List<PretixOption>> questionIdToOptions = Caffeine.newBuilder().build();
 
     //Tickets
     @NotNull
-    final Cache<Long, Integer> dailyIdToDay = Caffeine.newBuilder().build(); //map id -> day idx
+    final Cache<@NotNull Long, Integer> dailyIdToDay = Caffeine.newBuilder().build(); //map id -> day idx
 
     //Sponsors
     @NotNull
-    final Cache<Long, Sponsorship> sponsorshipIdToType = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Sponsorship> sponsorshipIdToType = Caffeine.newBuilder().build();
 
     //Extra days
     @NotNull
-    final Cache<Long, ExtraDays> extraDaysIdToDay = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, ExtraDays> extraDaysIdToDay = Caffeine.newBuilder().build();
 
     //Rooms
     //map id -> (capacity, hotelName, roomName)
     @NotNull
-    final Cache<Long, HotelCapacityPair> roomIdToInfo = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, HotelCapacityPair> roomIdToInfo = Caffeine.newBuilder().build();
 
     //Board
     // map id -> Board type
     @NotNull
-    final Cache<Long, Board> variationIdToBoard = Caffeine.newBuilder().build();
+    final Cache<@NotNull Long, Board> variationIdToBoard = Caffeine.newBuilder().build();
 
 
     public void importCache(@NotNull PretixCache otherCache) {

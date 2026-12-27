@@ -41,7 +41,7 @@ public class SimpleHttpClient implements HttpClient {
 
     @NotNull
     @Override
-    public <C extends HttpConfig, R> ResponseEntity<R> send(
+    public <C extends HttpConfig, R> ResponseEntity<@NotNull R> send(
             @NotNull final Class<C> configClass,
             @NotNull final HttpRequest<R> request) {
         return send(configClass, request, Void.class).getResponseEntity();
@@ -75,7 +75,7 @@ public class SimpleHttpClient implements HttpClient {
                 .uri(builder.build(request.getUriVariables()))
                 .headers((headers) -> {
                     if (request.sendConfigHeaders()) {
-                        headers.addAll(config.headers());
+                        headers.addAll(config.httpHeaders());
                     }
                     if (!request.getHeaders().isEmpty()) {
                         headers.addAll(request.getHeaders());
@@ -114,7 +114,7 @@ public class SimpleHttpClient implements HttpClient {
             });
         }
 
-        ResponseEntity<R> respObj = null;
+        ResponseEntity<@NotNull R> respObj = null;
         if (request.getResponseParameterizedType() != null) {
             respObj = v.toEntity(request.getResponseParameterizedType());
         } else {

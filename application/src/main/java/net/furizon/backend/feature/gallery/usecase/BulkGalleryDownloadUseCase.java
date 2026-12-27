@@ -1,6 +1,6 @@
 package net.furizon.backend.feature.gallery.usecase;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.gallery.dto.bulkDownload.BulkDownloadFile;
@@ -12,12 +12,13 @@ import net.furizon.backend.infrastructure.generalUtils.hmacEncoder.HmacEncoder;
 import net.furizon.backend.infrastructure.security.FurizonUser;
 import net.furizon.backend.infrastructure.usecase.UseCase;
 import org.apache.hc.client5.http.utils.Hex;
-import org.bouncycastle.util.encoders.Base64;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -95,9 +96,9 @@ public class BulkGalleryDownloadUseCase implements UseCase<BulkGalleryDownloadUs
         String hmacStr;
         try {
             var encoded = hmacEncoder.encode(payload, batchDownloadConfig.getHmacKey());
-            b64Str = new String(Base64.encode(encoded.data().getBytes()));
+            b64Str = Base64.getEncoder().encodeToString(encoded.data().getBytes(StandardCharsets.UTF_8));
             hmacStr = Hex.encodeHexString(encoded.hmacOut());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Error while processing payload");
             throw new RuntimeException(e);
         }

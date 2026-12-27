@@ -3,16 +3,15 @@ package net.furizon.backend.infrastructure.http.client;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
+import org.springframework.http.HttpHeaders;
 
 public interface HttpConfig {
     @NotNull
     String getBaseUrl();
 
     @NotNull
-    default MultiValueMap<String, String> headers() {
-        return new LinkedMultiValueMap<>();
+    default HttpHeaders httpHeaders() {
+        return new HttpHeaders();
     }
 
     @NotNull

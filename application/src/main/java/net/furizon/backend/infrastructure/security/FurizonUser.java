@@ -32,6 +32,7 @@ public class FurizonUser implements UserDetails {
     @Builder.Default
     private final List<? extends GrantedAuthority> authorities = Collections.emptyList();
 
+    @NotNull
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
@@ -43,6 +44,7 @@ public class FurizonUser implements UserDetails {
         return authentication.getHashedPassword();
     }
 
+    @NotNull
     @Override
     public String getUsername() {
         return getEmail();

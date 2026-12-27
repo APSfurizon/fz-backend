@@ -22,7 +22,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 public class RestPretixQuestionFinder implements PretixQuestionFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixQuestion>> pretixPagedQuestion =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixQuestion>> pretixPagedQuestion =
         new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

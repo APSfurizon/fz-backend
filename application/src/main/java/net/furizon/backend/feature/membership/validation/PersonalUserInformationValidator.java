@@ -43,12 +43,13 @@ public class PersonalUserInformationValidator {
                     translationService.error("user.personal_information.expected_birth_region", birthCountry),
                     AuthenticationCodes.REGION_NOT_PROVIDED
                 ));
-            }
-            if (!pretixInformation.isRegionOfCountryValid(birthCountry, birthRegion)) {
-                errors.add(new ApiError(
-                    translationService.error("user.personal_information.invalid_birth_region", birthRegion),
-                    AuthenticationCodes.REGION_INVALID
-                ));
+            } else {
+                if (!pretixInformation.isRegionOfCountryValid(birthCountry, birthRegion)) {
+                    errors.add(new ApiError(
+                            translationService.error("user.personal_information.invalid_birth_region", birthRegion),
+                            AuthenticationCodes.REGION_INVALID
+                    ));
+                }
             }
         }
 
@@ -68,12 +69,13 @@ public class PersonalUserInformationValidator {
                     translationService.error("user.personal_information.expected_residence_region", residenceCountry),
                     AuthenticationCodes.REGION_NOT_PROVIDED
                 ));
-            }
-            if (!pretixInformation.isRegionOfCountryValid(residenceCountry, residenceRegion)) {
-                errors.add(new ApiError(
-                    translationService.error("user.personal_information.invalid_residence_region", residenceRegion),
-                    AuthenticationCodes.REGION_INVALID
-                ));
+            } else {
+                if (!pretixInformation.isRegionOfCountryValid(residenceCountry, residenceRegion)) {
+                    errors.add(new ApiError(
+                        translationService.error("user.personal_information.invalid_residence_region", residenceRegion),
+                        AuthenticationCodes.REGION_INVALID
+                    ));
+                }
             }
         }
 

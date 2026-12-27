@@ -4,7 +4,7 @@ import net.furizon.backend.infrastructure.localization.TranslationService;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.PropertyKey;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 @Getter

@@ -26,7 +26,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 class RestCheckinHistoryFinder implements PretixCheckinHistoryFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixCheckinHistory>> checkins =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixCheckinHistory>> checkins =
             new ParameterizedTypeReference<>() {};
     @Qualifier(PRETIX_HTTP_CLIENT)
     private final HttpClient pretixHttpClient;

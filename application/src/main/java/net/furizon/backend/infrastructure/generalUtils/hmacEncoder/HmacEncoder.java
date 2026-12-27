@@ -1,20 +1,20 @@
 package net.furizon.backend.infrastructure.generalUtils.hmacEncoder;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface HmacEncoder {
     HmacResponseBytes encode(@NotNull String data, @NotNull String key);
 
-    HmacResponseString encode(@NotNull Object object, @NotNull String key) throws JsonProcessingException;
+    HmacResponseString encode(@NotNull Object object, @NotNull String key) throws JacksonException;
 
     byte[] encode(byte[] dataBytes, @NotNull String key);
 
     <T> HmacVerifyResultObject<T> verifyAndGetObject(byte[] hmacBytes,
                                                      byte[] dataBytes,
                                                      @NotNull String key,
-                                                     @NotNull Class<T> clazz) throws JsonProcessingException;
+                                                     @NotNull Class<T> clazz) throws JacksonException;
 
     HmacVerifyResult verify(byte[] hmacBytes, byte[] dataBytes, @NotNull String key);
 

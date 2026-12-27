@@ -380,7 +380,8 @@ public class CachedSessionAuthenticationManager implements SessionAuthentication
             .set(AUTHENTICATIONS.AUTHENTICATION_FAILED_ATTEMPTS, (short) 0)
             .where(AUTHENTICATIONS.USER_ID.eq(userId))
         );
-        invalidateCache(userId);
+        //Whoever knew the old password, or stole a login token, must not stay logged in
+        clearAllSession(userId);
     }
     @Override
     public @Nullable Long getUserIdFromPasswordResetReqId(@Nullable UUID pwResetId) {
