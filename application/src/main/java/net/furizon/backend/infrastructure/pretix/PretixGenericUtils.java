@@ -1,7 +1,7 @@
 package net.furizon.backend.infrastructure.pretix;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.Gadget;
 import net.furizon.backend.feature.pretix.objects.checkins.dto.gadgets.GadgetManager;
@@ -43,7 +43,7 @@ public class PretixGenericUtils {
 
         try {
             return JacksonConfiguration.OBJECT_MAPPER.readValue(customNames, CUSTOM_NAMES_TYPE_REFERENCE);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("JsonProcessingException while parsing custom names: {}", customNames, e);
             return Collections.emptyMap();
         }

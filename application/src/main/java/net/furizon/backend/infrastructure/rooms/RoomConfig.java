@@ -1,6 +1,6 @@
 package net.furizon.backend.infrastructure.rooms;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;

@@ -1,8 +1,8 @@
 package net.furizon.backend.feature.pretix.objects.event.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +51,7 @@ public class JooqEventMapper {
         JSON it = record.get(EVENTS.EVENT_NAMES_JSON);
         try {
             return mapper.readValue(it.data(), EVENT_NAMES_TYPEREF);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Could not parse event names", e);
             throw new RuntimeException(e);
         }
