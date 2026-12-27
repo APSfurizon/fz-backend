@@ -58,12 +58,16 @@ public class DatabaseSessionFilter extends OncePerRequestFilter {
             final var tokenMetadata = tokenDecoder.decode(
                 authHeader.replaceFirst("(?i)^Bearer ", "")
             );
-            long userId = tokenMetadata.getUserId();
             final var pair = sessionAuthenticationManager.findSessionWithAuthenticationById(
                 tokenMetadata.getSessionId()
             );
             if (pair == null) {
                 throw new SessionAuthenticationException("Session not found");
+            }
+            //The owner of the session is always the one saved in the db, never the one written in the token
+            long userId = pair.getMiddle().getUserId();
+            if (userId != tokenMetadata.getUserId()) {
+                throw new SessionAuthenticationException("The session belongs to another user");
             }
             final var session = pair.getLeft();
             final var sessionId = session.getId();
@@ -100,7 +104,8 @@ public class DatabaseSessionFilter extends OncePerRequestFilter {
             authenticationFailureHandler.onAuthenticationFailure(request, response, ex);
             return;
         } catch (AuthenticationException ex) {
-            log.error("Authentication failed", ex);
+            //Anyone can send an invalid token: don't fill the logs with stack traces
+            log.warn("Authentication failed: {}", ex.getMessage());
             SecurityContextHolder.clearContext();
             authenticationFailureHandler.onAuthenticationFailure(request, response, ex);
             return;

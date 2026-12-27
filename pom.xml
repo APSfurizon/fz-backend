@@ -43,10 +43,8 @@
         <commons.lang.version>3.22.0</commons.lang.version>
         <guava.version>33.8.0-jre</guava.version>
         <uuid.creator.version>6.1.1</uuid.creator.version>
-        <paseto4j.version>2026.2</paseto4j.version>
         <jte.version>3.2.5</jte.version>
         <com.sksamuel.scrimage.version>4.7.0</com.sksamuel.scrimage.version>
-        <org.bouncycastle.version>1.87</org.bouncycastle.version>
         <org.jetbrains.version>26.1.0</org.jetbrains.version>
         <com.github.ben-manes.caffeine.version>3.3.1</com.github.ben-manes.caffeine.version>
         <org.zalando.version>4.2.0</org.zalando.version>
@@ -78,11 +76,6 @@
             <groupId>com.github.f4b6a3</groupId>
             <artifactId>uuid-creator</artifactId>
             <version>${uuid.creator.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.github.nbaars</groupId>
-            <artifactId>paseto4j-version4</artifactId>
-            <version>${paseto4j.version}</version>
         </dependency>
         <dependency>
             <groupId>gg.jte</groupId>

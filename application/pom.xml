@@ -124,16 +124,6 @@
             <version>3.5.2</version>
         </dependency-->
         <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk18on</artifactId>
-            <version>${org.bouncycastle.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcpkix-jdk18on</artifactId>
-            <version>${org.bouncycastle.version}</version>
-        </dependency>
-        <dependency>
             <groupId>gg.jte</groupId>
             <artifactId>jte-spring-boot-starter-4</artifactId>
             <version>${jte.version}</version>

@@ -1,7 +1,8 @@
 package net.furizon.backend.infrastructure.generalUtils;
 
-import org.bouncycastle.util.encoders.Hex;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.HexFormat;
 
 public class Utils {
 
@@ -27,6 +28,6 @@ public class Utils {
             hex = hex.substring(start0xFound ? 2 : 0, hexLength - (finalHfound ? 1 : 0));
         }
 
-        return Hex.decode(hex);
+        return HexFormat.of().parseHex(hex);
     }
 }

@@ -12,13 +12,13 @@ import net.furizon.backend.infrastructure.generalUtils.hmacEncoder.HmacEncoder;
 import net.furizon.backend.infrastructure.security.FurizonUser;
 import net.furizon.backend.infrastructure.usecase.UseCase;
 import org.apache.hc.client5.http.utils.Hex;
-import org.bouncycastle.util.encoders.Base64;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -96,7 +96,7 @@ public class BulkGalleryDownloadUseCase implements UseCase<BulkGalleryDownloadUs
         String hmacStr;
         try {
             var encoded = hmacEncoder.encode(payload, batchDownloadConfig.getHmacKey());
-            b64Str = Base64.toBase64String(encoded.data().getBytes(StandardCharsets.UTF_8));
+            b64Str = Base64.getEncoder().encodeToString(encoded.data().getBytes(StandardCharsets.UTF_8));
             hmacStr = Hex.encodeHexString(encoded.hmacOut());
         } catch (JacksonException e) {
             log.error("Error while processing payload");
