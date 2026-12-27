@@ -4,18 +4,15 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
 public interface HttpConfig {
     @NotNull
     String getBaseUrl();
 
     @NotNull
-    default MultiValueMap<@NotNull String, @NotNull String> headers() {
-        return new LinkedMultiValueMap<>();
+    default HttpHeaders httpHeaders() {
+        return new HttpHeaders();
     }
-    @NotNull HttpHeaders httpHeaders();
 
     @NotNull
     default String getBasePath() {

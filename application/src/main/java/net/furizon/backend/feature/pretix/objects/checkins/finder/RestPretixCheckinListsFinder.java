@@ -22,7 +22,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 class RestPretixCheckinListsFinder implements PretixCheckinListsFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixCheckinList>> checkins =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixCheckinList>> checkins =
             new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

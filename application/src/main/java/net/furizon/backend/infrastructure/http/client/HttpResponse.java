@@ -10,13 +10,13 @@ import java.util.Objects;
 
 @AllArgsConstructor
 public class HttpResponse<R, E> {
-    @Nullable private final ResponseEntity<R> respObj;
+    @Nullable private final ResponseEntity<@NotNull R> respObj;
 
     @Nullable private final ClientHttpResponse errorResponse;
     @Nullable private final E errObj;
 
     @NotNull
-    public final ResponseEntity<R> getResponseEntity() {
+    public final ResponseEntity<@NotNull R> getResponseEntity() {
         return Objects.requireNonNull(respObj);
     }
     @NotNull

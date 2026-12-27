@@ -28,6 +28,7 @@ import net.furizon.backend.infrastructure.security.annotation.PermissionRequired
 import net.furizon.backend.infrastructure.security.annotation.PermissionRequiredMode;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.usecase.UseCaseExecutor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -251,7 +252,7 @@ public class MembershipController {
         Permission.CAN_VIEW_USER
     }, mode = PermissionRequiredMode.ANY)
     @GetMapping("/aps-join-module")
-    public ResponseEntity<String> generateApsJoinModule(
+    public ResponseEntity<@NonNull String> generateApsJoinModule(
             @AuthenticationPrincipal @NotNull final FurizonUser user,
             @Valid @NotNull @RequestParam final Long userId,
             @Valid @Nullable @RequestParam final Long eventId

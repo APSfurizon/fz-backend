@@ -1,6 +1,7 @@
 package net.furizon.backend.feature.nosecount.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.annotation.Nullable;
 import jakarta.annotation.PostConstruct;
@@ -209,7 +210,7 @@ public class CountsController {
                         permanentSponsorCount.put(eventId, data.getSponsors());
                         permanentFursuitCount.put(eventId, data.getFursuits());
                         log.info("Loaded permanent nosecount for event {} from file {}", eventId, file.getFileName());
-                    } catch (IOException e) {
+                    } catch (IOException | JacksonException e) {
                         log.error("Error while reading permanent nosecount file {}", file, e);
                     }
                 });

@@ -105,7 +105,7 @@ public class CachedPretixInformation implements PretixInformation {
     @NotNull
     private PretixCache otherEventsCache = new PretixCache();
     @NotNull
-    private final Cache<Long, PretixEventSpecificCache> eventSpecificCache = Caffeine.newBuilder().build();
+    private final Cache<@NotNull Long, PretixEventSpecificCache> eventSpecificCache = Caffeine.newBuilder().build();
 
     @NotNull
     private final AtomicReference<Event> currentEvent = new AtomicReference<>(null);
@@ -114,7 +114,7 @@ public class CachedPretixInformation implements PretixInformation {
 
     //Countries
     @NotNull
-    private final Cache<String, List<PretixState>> statesOfCountry = Caffeine.newBuilder()
+    private final Cache<@NotNull String, List<PretixState>> statesOfCountry = Caffeine.newBuilder()
             .expireAfterWrite(7L, TimeUnit.DAYS)
             .build();
 
@@ -329,7 +329,7 @@ public class CachedPretixInformation implements PretixInformation {
     @Nullable
     private Long getExtraDayItemIdForHotelCapacity(@NotNull HotelCapacityPair pair, @NotNull ExtraDays day,
                                                    @NotNull PretixEventSpecificCache cache) {
-        Cache<HotelCapacityPair, Long> map = null;
+        Cache<@NotNull HotelCapacityPair, Long> map = null;
         if (day == ExtraDays.EARLY) {
             map = cache.roomIdToEarlyExtraDayItemId;
         } else if (day == ExtraDays.LATE) {
@@ -373,7 +373,7 @@ public class CachedPretixInformation implements PretixInformation {
     @Nullable
     private Long getBoardVariationIdForHotelCapacity(@NotNull HotelCapacityPair pair, @NotNull Board board,
                                                      @NotNull PretixEventSpecificCache cache) {
-        Cache<HotelCapacityPair, Long> map = null;
+        Cache<@NotNull HotelCapacityPair, Long> map = null;
         if (board == Board.HALF) {
             map = cache.halfBoardCapacityToVariationId;
         } else if (board == Board.FULL) {
@@ -843,10 +843,10 @@ public class CachedPretixInformation implements PretixInformation {
 
     @Nullable
     @SafeVarargs
-    private <R> R getFromCachesById(long id, Cache<Long, R>... caches) {
+    private <R> R getFromCachesById(long id, Cache<@NotNull Long, R>... caches) {
         R result = null;
         lock.readLock().lock();
-        for (Cache<Long, R> cache : caches) {
+        for (Cache<@NotNull Long, R> cache : caches) {
             result = cache.getIfPresent(id);
             if (result != null) {
                 break;
@@ -1084,7 +1084,7 @@ public class CachedPretixInformation implements PretixInformation {
     private void reloadQuotas(@NotNull Event event,
                               @NotNull PretixCache mainCache) {
         List<PretixQuota> quotas = useCaseExecutor.execute(ReloadQuotaUseCase.class, event);
-        TriConsumer<PretixQuota, Long, Cache<Long, List<PretixQuota>>> store = (quota, id, cache) -> {
+        TriConsumer<PretixQuota, Long, Cache<@NotNull Long, List<PretixQuota>>> store = (quota, id, cache) -> {
             List<PretixQuota> existingQuota = cache.getIfPresent(id);
             //An item can be assigned to multiple quota
             if (existingQuota == null) {

@@ -1,7 +1,7 @@
 package net.furizon.backend.infrastructure.pretix.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
-import net.minidev.json.annotate.JsonIgnore;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;

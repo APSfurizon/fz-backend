@@ -8,8 +8,6 @@ import org.jetbrains.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -65,18 +63,6 @@ public class PretixConfig implements HttpConfig {
 
     @NotNull
     private final Event event;
-
-    @NotNull
-    @Override
-    public MultiValueMap<@NotNull String, @NotNull String> headers() {
-        return new LinkedMultiValueMap<>() {
-            {
-                add(HttpHeaders.HOST, shop.host); //Needed in prod, which talks locally with pretix
-                add(HttpHeaders.AUTHORIZATION, "Token %s".formatted(api.key));
-                add(PretixConst.FZBACKENDUTILS_API_HEADER_NAME, api.fzbackendutilsToken);
-            }
-        };
-    }
 
     @Override
     @NotNull

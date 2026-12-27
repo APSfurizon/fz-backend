@@ -24,7 +24,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @RequiredArgsConstructor
 @Slf4j
 public class UploadFileAnswerUseCase implements UseCase<UploadFileAnswerUseCase.Input, Optional<String>> {
-    private final ParameterizedTypeReference<PretixFileUploadResponse> pretixFileUploadResponse =
+    private final ParameterizedTypeReference<@NotNull PretixFileUploadResponse> pretixFileUploadResponse =
         new ParameterizedTypeReference<>() {
         };
 

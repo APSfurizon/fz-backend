@@ -85,7 +85,7 @@ public class SecurityConfiguration {
                     pathPattern(HttpMethod.GET, "/api/v1/states/get-countries"),
                     pathPattern(HttpMethod.GET, "/api/v1/states/by-country"),
                     pathPattern(HttpMethod.GET, "/api/v1/admin/countdown"),
-                    pathPattern(HttpMethod.GET, "/api/v1/admin/ping")
+                    pathPattern(HttpMethod.GET, "/api/v1/admin/ping"),
                     pathPattern(HttpMethod.GET, "/api/v1/gallery/pub/**")
                 )
                 .permitAll()

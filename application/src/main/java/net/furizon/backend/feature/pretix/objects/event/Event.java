@@ -126,6 +126,11 @@ public class Event {
         return e.id == id;
     }
 
+    @Override
+    public int hashCode() {
+        return Long.hashCode(id);
+    }
+
     public short getMembershipYear(@NotNull MembershipYearUtils membershipYearUtils) {
         OffsetDateTime from = pretixDateFrom;
         if (from == null) {

@@ -44,7 +44,7 @@ public class PretixGenericUtils {
         try {
             return JacksonConfiguration.OBJECT_MAPPER.readValue(customNames, CUSTOM_NAMES_TYPE_REFERENCE);
         } catch (JacksonException e) {
-            log.error("JsonProcessingException while parsing custom names: {}", customNames, e);
+            log.error("JacksonException while parsing custom names: {}", customNames, e);
             return Collections.emptyMap();
         }
     }
@@ -58,8 +58,8 @@ public class PretixGenericUtils {
         try {
             var g = JacksonConfiguration.OBJECT_MAPPER.readValue(gadgets, GADGETS_TYPE_REFERENCE);
             return new GadgetManager(g).getGadgets(); //This will sanitize them
-        } catch (JsonProcessingException e) {
-            log.error("JsonProcessingException while parsing gadgets: {}", gadgets, e);
+        } catch (JacksonException e) {
+            log.error("JacksonException while parsing gadgets: {}", gadgets, e);
             return null;
         }
     }

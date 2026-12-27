@@ -43,7 +43,7 @@ public class CommonControllerAdvice {
     private final TranslationService translationService;
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<HttpErrorResponse> handleException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleException(
             @NotNull Exception ex,
             @NotNull HttpServletRequest request
     ) {
@@ -56,7 +56,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    ResponseEntity<HttpErrorResponse> handleException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleException(
             @NotNull HttpMediaTypeNotSupportedException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -69,7 +69,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(ApiException.class)
-    ResponseEntity<HttpErrorResponse> handleApiException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleApiException(
         @NotNull ApiException ex,
         @NotNull HttpServletRequest request
     ) {
@@ -84,7 +84,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    ResponseEntity<HttpErrorResponse> handleNoResourceFoundException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleNoResourceFoundException(
             @NotNull NoResourceFoundException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -104,7 +104,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ResponseEntity<HttpErrorResponse> handleAccessDeniedException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleAccessDeniedException(
             @NotNull AccessDeniedException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -124,7 +124,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(TypeMismatchException.class)
-    ResponseEntity<HttpErrorResponse> handleTypeMismatchException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleTypeMismatchException(
             @NotNull TypeMismatchException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -138,7 +138,7 @@ public class CommonControllerAdvice {
                 ApiCommonErrorCode.INVALID_INPUT
         );
         return ResponseEntity
-            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
             .body(
                 HttpErrorResponse.builder()
                         .errors(List.of(error))
@@ -147,7 +147,7 @@ public class CommonControllerAdvice {
             );
     }
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    ResponseEntity<HttpErrorResponse> handleMissingServletRequestParameterException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleMissingServletRequestParameterException(
             @NotNull MissingServletRequestParameterException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -160,7 +160,7 @@ public class CommonControllerAdvice {
                 ApiCommonErrorCode.INVALID_INPUT
         );
         return ResponseEntity
-            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
             .body(
                 HttpErrorResponse.builder()
                         .errors(List.of(error))
@@ -170,7 +170,7 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<HttpErrorResponse> handleMethodArgumentNotValidException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleMethodArgumentNotValidException(
         @NotNull MethodArgumentNotValidException ex,
         @NotNull HttpServletRequest request
     ) {
@@ -181,7 +181,7 @@ public class CommonControllerAdvice {
             .map(this::matchObjectError)
             .toList();
         return ResponseEntity
-            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
             .body(
                 HttpErrorResponse.builder()
                     .errors(errors)
@@ -190,7 +190,7 @@ public class CommonControllerAdvice {
             );
     }
     @ExceptionHandler(HandlerMethodValidationException.class)
-    ResponseEntity<HttpErrorResponse> handleMethodValidationException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleMethodValidationException(
             @NotNull HandlerMethodValidationException ex,
             @NotNull HttpServletRequest request
     ) {
@@ -200,7 +200,7 @@ public class CommonControllerAdvice {
                 .flatMap(this::matchParameterResult)
                 .toList();
         return ResponseEntity
-                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .status(HttpStatus.UNPROCESSABLE_CONTENT)
                 .body(
                         HttpErrorResponse.builder()
                                 .errors(errors)
@@ -264,12 +264,12 @@ public class CommonControllerAdvice {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<HttpErrorResponse> handleRequestNotReadableException(
+    ResponseEntity<@NotNull HttpErrorResponse> handleRequestNotReadableException(
             @NotNull HttpMessageNotReadableException ex,
             @NotNull HttpServletRequest request
     ) {
         return ResponseEntity
-            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
             .body(
                 HttpErrorResponse.builder()
                     .errors(List.of(

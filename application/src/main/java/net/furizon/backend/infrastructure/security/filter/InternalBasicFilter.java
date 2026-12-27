@@ -4,7 +4,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import kotlin.text.Charsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.furizon.backend.infrastructure.security.SecurityConfig;
@@ -17,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
@@ -50,7 +50,7 @@ public class InternalBasicFilter extends OncePerRequestFilter {
             final var decoded = Base64.getDecoder().decode(
                 authHeader.replaceFirst("(?i)^Basic ", "")
             );
-            final var basicData = new String(decoded, Charsets.UTF_8).split(":");
+            final var basicData = new String(decoded, StandardCharsets.UTF_8).split(":");
             final var username = basicData[0];
             final var password = basicData[1];
 

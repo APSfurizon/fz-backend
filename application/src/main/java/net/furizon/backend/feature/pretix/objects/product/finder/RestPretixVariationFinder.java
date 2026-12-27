@@ -23,7 +23,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 public class RestPretixVariationFinder implements PretixVariationFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixProductVariation>> pretixPagedVariation =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixProductVariation>> pretixPagedVariation =
         new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)

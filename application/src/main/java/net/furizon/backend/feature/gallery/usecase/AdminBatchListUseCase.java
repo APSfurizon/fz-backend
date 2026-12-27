@@ -30,7 +30,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @Component
 public class AdminBatchListUseCase implements UseCase<AdminBatchListUseCase.Input, AdminBatchApprovalResponse> {
     @NotNull
-    private final Cache<Long, List<Pair<Long, Long>>> userToLastRanges;
+    private final Cache<@NotNull Long, List<Pair<Long, Long>>> userToLastRanges;
 
     @NotNull
     private final UploadFinder uploadFinder;

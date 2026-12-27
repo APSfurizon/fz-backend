@@ -31,23 +31,27 @@
     </modules>
     <properties>
         <java.version>25</java.version>
-        <lombok.version>1.18.42</lombok.version>
+        <!-- Without it, the platform's encoding is used to read the sources (eg: IBM850 on a windows terminal) -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <lombok.version>1.18.48</lombok.version>
         <checkstyle.version>10.18.2</checkstyle.version>
-        <spring.boot.version>4.0.0</spring.boot.version>
-        <postgresql.version>42.7.8</postgresql.version>
-        <jooq.version>3.19.30</jooq.version>
+        <!-- When changing this, keep postgresql, jooq, caffeine, lombok and jackson aligned with the versions
+             managed by spring-boot-dependencies: only the application module imports that BOM -->
+        <spring.boot.version>4.1.4</spring.boot.version>
+        <postgresql.version>42.7.15</postgresql.version>
+        <jooq.version>3.21.10</jooq.version>
         <commons.lang.version>3.20.0</commons.lang.version>
         <guava.version>33.5.0-jre</guava.version>
         <uuid.creator.version>6.0.0</uuid.creator.version>
         <paseto4j.version>2024.3</paseto4j.version>
-        <jte.version>3.2.1</jte.version>
+        <jte.version>3.2.4</jte.version>
         <com.sksamuel.scrimage.version>4.3.5</com.sksamuel.scrimage.version>
         <org.bouncycastle.version>1.83</org.bouncycastle.version>
         <org.jetbrains.version>26.0.2-1</org.jetbrains.version>
-        <com.github.ben-manes.caffeine.version>3.2.3</com.github.ben-manes.caffeine.version>
-        <org.zalando.version>3.12.3</org.zalando.version>
-        <org.springdoc.version>3.0.0</org.springdoc.version>
-        <tools.jackson.version>3.0.3</tools.jackson.version>
+        <com.github.ben-manes.caffeine.version>3.2.4</com.github.ben-manes.caffeine.version>
+        <org.zalando.version>4.2.0</org.zalando.version>
+        <org.springdoc.version>3.2.0</org.springdoc.version>
+        <tools.jackson.version>3.1.9</tools.jackson.version>
         <software.amazon.awssdk.version>2.42.9</software.amazon.awssdk.version>
         <commons-io.version>2.21.0</commons-io.version>
     </properties>
@@ -98,6 +102,7 @@
         <plugins>
             <plugin>
                 <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.8.0</version>
                 <configuration>
                     <archive>
                         <manifest>
@@ -112,10 +117,9 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version> <!-- Use the appropriate version for your setup -->
+                <version>3.15.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <release>${java.version}</release>
                     <compilerArgs>
                         <arg>-parameters</arg>
                     </compilerArgs>

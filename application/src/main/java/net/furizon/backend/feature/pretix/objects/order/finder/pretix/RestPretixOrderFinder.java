@@ -22,7 +22,7 @@ import static net.furizon.backend.infrastructure.pretix.PretixConst.PRETIX_HTTP_
 @Component
 @RequiredArgsConstructor
 public class RestPretixOrderFinder implements PretixOrderFinder {
-    private final ParameterizedTypeReference<PretixPaging<PretixOrder>> pretixPagedOrder =
+    private final ParameterizedTypeReference<@NotNull PretixPaging<PretixOrder>> pretixPagedOrder =
         new ParameterizedTypeReference<>() {};
 
     @Qualifier(PRETIX_HTTP_CLIENT)
