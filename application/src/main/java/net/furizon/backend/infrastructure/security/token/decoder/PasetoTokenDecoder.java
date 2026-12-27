@@ -8,7 +8,6 @@ import net.furizon.backend.infrastructure.security.token.TokenMetadata;
 import org.jetbrains.annotations.NotNull;
 import org.paseto4j.commons.PasetoException;
 import org.paseto4j.commons.SecretKey;
-import org.paseto4j.commons.Version;
 import org.paseto4j.version4.Paseto;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -25,9 +24,8 @@ public class PasetoTokenDecoder implements TokenDecoder {
 
     public PasetoTokenDecoder(SecurityConfig securityConfig, ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
-        this.secretKey = new SecretKey(
-            securityConfig.getTokenSecretKey().getBytes(StandardCharsets.UTF_8),
-            Version.V4
+        this.secretKey = SecretKey.fromBytes(
+                securityConfig.getTokenSecretKey().getBytes(StandardCharsets.UTF_8)
         );
     }
 

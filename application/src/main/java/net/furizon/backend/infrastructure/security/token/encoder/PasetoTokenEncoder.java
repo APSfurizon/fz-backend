@@ -5,7 +5,6 @@ import net.furizon.backend.infrastructure.security.SecurityConfig;
 import net.furizon.backend.infrastructure.security.token.TokenMetadata;
 import org.jetbrains.annotations.NotNull;
 import org.paseto4j.commons.SecretKey;
-import org.paseto4j.commons.Version;
 import org.paseto4j.version4.Paseto;
 import org.springframework.stereotype.Component;
 
@@ -19,9 +18,8 @@ public class PasetoTokenEncoder implements TokenEncoder {
 
     public PasetoTokenEncoder(SecurityConfig securityConfig, JsonSerializer jsonSerializer) {
         this.jsonSerializer = jsonSerializer;
-        this.secretKey = new SecretKey(
-            securityConfig.getTokenSecretKey().getBytes(StandardCharsets.UTF_8),
-            Version.V4
+        this.secretKey = SecretKey.fromBytes(
+                securityConfig.getTokenSecretKey().getBytes(StandardCharsets.UTF_8)
         );
     }
 
