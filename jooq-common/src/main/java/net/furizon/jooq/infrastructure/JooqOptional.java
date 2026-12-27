@@ -5,6 +5,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jooq.Record;
 
+import java.util.NoSuchElementException;
 import java.util.function.Function;
 
 @RequiredArgsConstructor
@@ -16,8 +17,14 @@ public class JooqOptional<R extends Record> {
         return record != null;
     }
 
-    @Nullable
+    /**
+     * @throws NoSuchElementException if the record is not present. Check it first with {@link #isPresent()}
+     */
+    @NotNull
     public R get() {
+        if (record == null) {
+            throw new NoSuchElementException("No record present");
+        }
         return record;
     }
 

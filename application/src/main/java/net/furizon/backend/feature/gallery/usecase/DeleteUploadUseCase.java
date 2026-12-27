@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Component
@@ -70,7 +71,7 @@ public class DeleteUploadUseCase implements UseCase<DeleteUploadUseCase.Input, B
                 }
             }
 
-            long mainMediaId = uploadFinder.getMainMediaIdFromUploadId(uploadId);
+            long mainMediaId = Objects.requireNonNull(uploadFinder.getMainMediaIdFromUploadId(uploadId));
             Long thumbnailMediaId = uploadFinder.getThumbnailMediaIdFromUploadId(uploadId);
             Long renderMediaId = uploadFinder.getRenderMediaIdFromUploadId(uploadId);
 

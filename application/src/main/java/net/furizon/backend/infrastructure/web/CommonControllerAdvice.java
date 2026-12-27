@@ -47,7 +47,7 @@ public class CommonControllerAdvice {
             @NotNull Exception ex,
             @NotNull HttpServletRequest request
     ) {
-        log.error("Exception while handling request {}", (String) request.getAttribute(MDC_CORRELATION_ID), ex);
+        log.error("Exception while handling request {}", request.getAttribute(MDC_CORRELATION_ID), ex);
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(HttpErrorResponse.builder()

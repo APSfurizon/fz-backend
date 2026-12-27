@@ -17,7 +17,6 @@ import org.jooq.util.postgres.PostgresDSL;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.util.Objects;
 
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_CARDS;
 import static net.furizon.jooq.generated.Tables.MEMBERSHIP_INFO;
@@ -52,7 +51,7 @@ public class JooqCreateMembershipCardAction implements CreateMembershipCardActio
         LocalDate birthday = LocalDate.EPOCH;
         String fiscalCode = null;
         if (infoRes.isPresent()) {
-            Record record = Objects.requireNonNull(infoRes.get());
+            Record record = infoRes.get();
             firstName = record.get(MEMBERSHIP_INFO.INFO_FIRST_NAME);
             lastName = record.get(MEMBERSHIP_INFO.INFO_LAST_NAME);
             birthday = record.get(MEMBERSHIP_INFO.INFO_BIRTHDAY);
@@ -72,7 +71,7 @@ public class JooqCreateMembershipCardAction implements CreateMembershipCardActio
         );
         int id = 1;
         if (r.isPresent()) {
-            var res = Objects.requireNonNull(r.get()).get(0);
+            var res = r.get().get(0);
             id = res == null ? 1 : ((int) res) + 1;
         }
 

@@ -134,7 +134,8 @@ public class Event {
     public short getMembershipYear(@NotNull MembershipYearUtils membershipYearUtils) {
         OffsetDateTime from = pretixDateFrom;
         if (from == null) {
-            log.error("From date was unavailable for event {}. Falling back to Date.now()", slug);
+            log.error("getMembershipYear: From date was unavailable for event {}. "
+                    + "Falling back to Date.now()", slug);
             from = OffsetDateTime.now();
         }
 
@@ -145,7 +146,8 @@ public class Event {
     public @NotNull LocalDate getMembershipResetDate(@NotNull MembershipYearUtils membershipYearUtils) {
         OffsetDateTime from = pretixDateFrom;
         if (from == null) {
-            log.error("From date was unavailable for event {}. Falling back to Date.now()", slug);
+            log.error("getMembershipResetDate: From date was unavailable for event {}. "
+                    + "Falling back to Date.now()", slug);
             from = OffsetDateTime.now();
         }
 

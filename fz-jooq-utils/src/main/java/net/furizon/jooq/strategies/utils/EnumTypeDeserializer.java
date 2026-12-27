@@ -15,7 +15,7 @@ public class EnumTypeDeserializer<E extends Enum<E> & EnumType> extends StdDeser
     private Class<E> enumType;
 
     protected EnumTypeDeserializer() {
-        super((Class<E>) null);
+        super(EnumType.class);
         this.enumType = null;
     }
 

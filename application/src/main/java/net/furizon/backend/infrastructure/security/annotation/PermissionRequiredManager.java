@@ -37,8 +37,8 @@ public class PermissionRequiredManager implements AuthorizationManager<MethodInv
             return null;
         }
         final var v = authentication.get();
-        final FurizonUser user = v != null ? (FurizonUser) v.getPrincipal() : null;
-        if (user == null) {
+        //The principal is not a FurizonUser for anonymous users and for the internal api
+        if (v == null || !(v.getPrincipal() instanceof FurizonUser user)) {
             log.error("User is not logged in while running {}", object.getMethod().getName());
             throw new AccessDeniedException("User is not logged in");
         }
@@ -56,7 +56,7 @@ public class PermissionRequiredManager implements AuthorizationManager<MethodInv
                             user.getUserId(), methodFullName, permissions);
                     throw new AccessDeniedException("User must have all permissions: %s".formatted(permissions));
                 }
-                log.info("User {} was authorized to use method {}", user.getUserId(), methodFullName);
+                log.info("User {} was authorized to use method {} (Mode: ALL)", user.getUserId(), methodFullName);
                 yield SUCCESS_AUTHORIZATION_DECISION;
             }
             case ANY -> {
@@ -68,7 +68,7 @@ public class PermissionRequiredManager implements AuthorizationManager<MethodInv
                             "User must have at least one permission: %s".formatted(permissions));
                 }
 
-                log.info("User {} was authorized to use method {}", user.getUserId(), methodFullName);
+                log.info("User {} was authorized to use method {} (Mode: ANY)", user.getUserId(), methodFullName);
                 yield SUCCESS_AUTHORIZATION_DECISION;
             }
         };

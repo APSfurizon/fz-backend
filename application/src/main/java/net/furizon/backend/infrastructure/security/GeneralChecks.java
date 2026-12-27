@@ -143,14 +143,12 @@ public class GeneralChecks {
     @NotNull public Order getOrderAndAssertItExists(@NotNull String checkinSecret, @NotNull Event event,
                                                     @NotNull PretixInformation pretixInformation) {
         Order order = orderFinder.findOrderByCheckinSecretEvent(checkinSecret, event, pretixInformation);
-        assertOrderFound(Optional.ofNullable(order), checkinSecret, event);
-        return order;
+        return assertOrderFound(Optional.ofNullable(order), checkinSecret, event);
     }
     @NotNull public Order getOrderAndAssertItExists(long userId, @NotNull Event event,
                                                     @NotNull PretixInformation pretixInformation) {
         Order order = orderFinder.findOrderByUserIdEvent(userId, event, pretixInformation);
-        assertOrderFound(Optional.ofNullable(order), userId, event);
-        return order;
+        return assertOrderFound(Optional.ofNullable(order), userId, event);
     }
     public void assertUserHasOrder(long userId, @NotNull Event event) {
         Optional<Boolean> isDaily = orderFinder.isOrderDaily(userId, event);
@@ -158,8 +156,8 @@ public class GeneralChecks {
     }
     public void assertUserHasOrderAndItsNotDaily(long userId, @NotNull Event event) {
         Optional<Boolean> isDaily = orderFinder.isOrderDaily(userId, event);
-        assertOrderFound(isDaily, userId, event);
-        assertOrderIsNotDailyPrint(isDaily.get(), userId, event);
+        var v = assertOrderFound(isDaily, userId, event);
+        assertOrderIsNotDailyPrint(v, userId, event);
     }
     public void assertOrderIsNotDaily(@NotNull Order order, long userId, @NotNull Event event) {
         assertOrderIsNotDailyPrint(order.isDaily(), userId, event);
@@ -177,8 +175,8 @@ public class GeneralChecks {
 
     public void assertOrderIsPaid(long userId, @NotNull Event event) {
         var r = orderFinder.getOrderStatus(userId, event);
-        assertOrderFound(r, userId, event);
-        assertOrderStatusPaid(r.get(), userId, event);
+        var v = assertOrderFound(r, userId, event);
+        assertOrderStatusPaid(v, userId, event);
     }
     public void assertOrderIsPaid(@NotNull Order order, long userId, @NotNull Event event) {
         assertOrderStatusPaid(order.getOrderStatus(), userId, event);

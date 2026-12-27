@@ -57,22 +57,21 @@ public class InternalBasicFilter extends OncePerRequestFilter {
             if (!username.equals(securityConfig.getInternal().getUsername())
                 || !password.equals(securityConfig.getInternal().getPassword())) {
                 log.warn("Username or password do not match in basic auth, on request {}", request.getRequestURI());
-                filterChain.doFilter(request, response);
-                return;
+            } else {
+                SecurityContextHolder
+                    .getContext()
+                    .setAuthentication(
+                        new UsernamePasswordAuthenticationToken(
+                            username,
+                            null,
+                            INTERNAL_API_PERMISSION_AUTHORITIES
+                        )
+                    );
             }
-
-            SecurityContextHolder
-                .getContext()
-                .setAuthentication(
-                    new UsernamePasswordAuthenticationToken(
-                        null,
-                        username,
-                        INTERNAL_API_PERMISSION_AUTHORITIES
-                    )
-                );
         } catch (Exception e) {
             log.warn("An error happened while processing Basic Authentication", e);
         } finally {
+            //Always reached, even with wrong credentials: don't call doFilter anywhere else in the try
             filterChain.doFilter(request, response);
             SecurityContextHolder.clearContext();
         }

@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 public class BackendApplication {
-    public static void main(String[] args) {
+    static void main(String[] args) {
         SpringApplication.run(BackendApplication.class, args);
     }
 }

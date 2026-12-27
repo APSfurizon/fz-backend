@@ -8,7 +8,7 @@ import org.jooq.EnumType;
 public class EnumTypeSerializer<E extends Enum<E> & EnumType> extends StdSerializer<E> {
 
     protected EnumTypeSerializer() {
-        super((Class<E>) null);
+        super(EnumType.class);
     }
 
     protected EnumTypeSerializer(Class<E> t) {

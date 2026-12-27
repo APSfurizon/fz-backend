@@ -17,6 +17,7 @@ import net.furizon.backend.infrastructure.security.GeneralResponseCodes;
 import net.furizon.backend.infrastructure.security.permissions.Permission;
 import net.furizon.backend.infrastructure.security.permissions.finder.PermissionFinder;
 import net.furizon.backend.infrastructure.web.exception.ApiException;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -49,6 +50,7 @@ public class GalleryChecks {
         }
     }
 
+    @Contract("null -> fail")
     public void assertUploadFound(@Nullable Object obj) {
         if (obj == null) {
             log.error("Upload not found");
